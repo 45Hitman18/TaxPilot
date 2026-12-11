@@ -14,6 +14,7 @@ from sqlalchemy import text
 from app.config import Settings, get_settings
 from app.db import SessionLocal
 from app.logging_config import configure_logging
+from app.web.routes import clients_router, inbox_router, invoices_router
 
 APP_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = APP_DIR / "web" / "templates"
@@ -77,6 +78,12 @@ def create_app() -> FastAPI:
 
     application.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     application.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    application.state.settings = settings
+    application.state.session_factory = SessionLocal
+
+    application.include_router(clients_router)
+    application.include_router(inbox_router)
+    application.include_router(invoices_router)
 
     @application.get("/health")
     def health_check() -> dict[str, Any]:

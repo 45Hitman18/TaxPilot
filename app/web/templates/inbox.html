@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ current_client.name }} — Inbox{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Purchase Inbox</h1>
+    <div class="subtitle">
+      Buyer GSTIN: <span class="mono">{{ current_client.gstin }}</span> · State Code: <span class="mono">{{ current_client.state_code }}</span>
+    </div>
+  </div>
+  <a href="/clients" class="btn btn-secondary">All Clients</a>
+</div>
+
+<section class="card">
+  <h2>Upload Invoices</h2>
+  <form id="upload-form"
+        method="post"
+        action="/clients/{{ current_client.id }}/upload"
+        enctype="multipart/form-data"
+        hx-post="/clients/{{ current_client.id }}/upload"
+        hx-encoding="multipart/form-data"
+        hx-target="#upload-results"
+        hx-swap="innerHTML">
+    <div id="upload-dropzone" class="dropzone">
+      <p>Drag and drop invoice PDFs or images (PNG, JPG, TIFF) here, or select multiple files below.</p>
+      <div class="upload-actions">
+        <input id="file-input" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff">
+        <button type="submit" class="btn">Upload &amp; Extract</button>
+      </div>
+    </div>
+  </form>
+  <div id="upload-results">
+    {% include "partials/upload_results.html" %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Documents</h2>
+  {% include "partials/inbox_rows.html" %}
+</section>
+
+<script>
+  (function () {
+    const dropzone = document.getElementById("upload-dropzone");
+    const fileInput = document.getElementById("file-input");
+    const form = document.getElementById("upload-form");
+    if (!dropzone || !fileInput || !form) return;
+
+    ["dragenter", "dragover"].forEach(function (evtName) {
+      dropzone.addEventListener(evtName, function (evt) {
+        evt.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(function (evtName) {
+      dropzone.addEventListener(evtName, function (evt) {
+        evt.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", function (evt) {
+      if (evt.dataTransfer && evt.dataTransfer.files && evt.dataTransfer.files.length > 0) {
+        fileInput.files = evt.dataTransfer.files;
+        if (window.htmx) {
+          window.htmx.trigger(form, "submit");
+        } else {
+          form.submit();
+        }
+      }
+    });
+  })();
+</script>
+{% endblock %}

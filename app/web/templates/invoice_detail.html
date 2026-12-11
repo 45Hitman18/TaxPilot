@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ invoice.invoice_number or invoice.id }} — GST Invoice Inbox{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Invoice {{ invoice.invoice_number or ("#" ~ invoice.id) }}</h1>
+    <div class="subtitle">
+      Client: <strong>{{ current_client.name }}</strong> (<span class="mono">{{ current_client.gstin }}</span>) · File: <span class="mono">{{ document.original_filename }}</span>
+    </div>
+  </div>
+  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">&larr; Back to Inbox</a>
+</div>
+
+<div class="split-detail">
+  <section class="card">
+    <h2>Document Preview</h2>
+    {% if preview_urls %}
+    <div class="preview-stack">
+      {% for url in preview_urls %}
+      <div class="preview-frame">
+        <img src="{{ url }}" alt="Invoice page {{ loop.index }}" loading="lazy">
+        <div class="preview-caption">
+          {% if is_pdf %}Page {{ loop.index }} of {{ preview_urls|length }}{% else %}Image preview{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>Preview unavailable</h3>
+      <p>No previewable pages were found for this document.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <div>
+    <section class="card">
+      <h2>Extracted Invoice Fields (Read-Only)</h2>
+      <div class="meta-pills">
+        <span class="meta-pill">Status: <span class="badge badge-{{ document.status.value }}">{{ document.status.value }}</span></span>
+        <span class="meta-pill">Method: <strong>{{ invoice.extraction_method.value }}</strong></span>
+        <span class="meta-pill">Extractor: <strong>{{ invoice.extractor.value }}</strong></span>
+        <span class="meta-pill">FY: <strong>{{ invoice.financial_year.label if invoice.financial_year else "Unassigned" }}</strong></span>
+      </div>
+
+      {% if low_fields %}
+      <div class="alert alert-info">
+        Fields highlighted in amber have extraction confidence below 0.80.
+      </div>
+      {% endif %}
+
+      <div class="fields-grid">
+        {% set header_items = [
+          ("supplier_name", "Supplier Name", invoice.supplier_name or "—"),
+          ("supplier_gstin", "Supplier GSTIN", invoice.supplier_gstin or "—"),
+          ("supplier_state_code", "Supplier State Code", invoice.supplier_state_code or "—"),
+          ("buyer_name", "Buyer Name", invoice.buyer_name or "—"),
+          ("buyer_gstin", "Buyer GSTIN", invoice.buyer_gstin or "—"),
+          ("invoice_number", "Invoice Number", invoice.invoice_number or "—"),
+          ("invoice_date", "Invoice Date", invoice.invoice_date.isoformat() if invoice.invoice_date else "—"),
+          ("place_of_supply_code", "Place of Supply", (pos_name ~ " (" ~ invoice.place_of_supply_code ~ ")") if invoice.place_of_supply_code and pos_name else (invoice.place_of_supply_code or "—")),
+          ("reverse_charge", "Reverse Charge", "Yes" if invoice.reverse_charge else "No"),
+          ("taxable_value", "Taxable Value (INR)", invoice.taxable_value),
+          ("cgst", "CGST (INR)", invoice.cgst),
+          ("sgst", "SGST (INR)", invoice.sgst),
+          ("igst", "IGST (INR)", invoice.igst),
+          ("cess", "Cess (INR)", invoice.cess),
+          ("round_off", "Round Off (INR)", invoice.round_off),
+          ("total_amount", "Grand Total (INR)", invoice.total_amount)
+        ] %}
+        {% for key, label, val in header_items %}
+        <div class="field-box {% if key in low_fields %}low-confidence{% endif %}">
+          <div class="field-label">
+            <span>{{ label }}</span>
+            {% if key in low_fields %}
+            <span class="conf-pill">conf {{ low_fields[key] }}</span>
+            {% endif %}
+          </div>
+          <div class="field-value {% if 'gstin' in key or 'value' in key or key in ('cgst', 'sgst', 'igst', 'cess', 'round_off', 'total_amount', 'invoice_number') %}mono{% endif %}">
+            {{ val }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Line Items ({{ invoice.lines|length }})</h2>
+      {% if invoice.lines %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Description</th>
+              <th>HSN/SAC</th>
+              <th class="num">Qty</th>
+              <th>Unit</th>
+              <th class="num">Rate</th>
+              <th class="num">Taxable</th>
+              <th class="num">GST%</th>
+              <th class="num">CGST</th>
+              <th class="num">SGST</th>
+              <th class="num">IGST</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in invoice.lines %}
+            <tr>
+              <td>{{ line.line_no }}</td>
+              <td>{{ line.description }}</td>
+              <td class="mono">{{ line.hsn_sac or "—" }}</td>
+              <td class="num mono">{{ line.quantity }}</td>
+              <td>{{ line.unit or "—" }}</td>
+              <td class="num mono">{{ line.rate }}</td>
+              <td class="num mono">{{ line.taxable_value }}</td>
+              <td class="num mono">{{ line.gst_rate }}</td>
+              <td class="num mono">{{ line.cgst }}</td>
+              <td class="num mono">{{ line.sgst }}</td>
+              <td class="num mono">{{ line.igst }}</td>
+              <td class="num mono"><strong>{{ line.amount }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <h3>No line items extracted</h3>
+        <p>Header totals were extracted, but no structured line-item rows were detected.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

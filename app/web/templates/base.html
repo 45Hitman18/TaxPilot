@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GST Invoice Inbox{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span>GST Invoice Inbox</span>
+        <span class="brand-tag">TaxPilot</span>
+      </a>
+      <div class="topbar-controls">
+        {% if clients %}
+        <label class="client-switcher">
+          <span>Client:</span>
+          <select aria-label="Switch client" onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
+            {% for c in clients %}
+            <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
+              {{ c.name }} ({{ c.state_code }})
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endif %}
+        <nav class="nav-links" aria-label="Primary navigation">
+          {% if current_client %}
+          <a class="nav-link {% if active_nav == 'inbox' %}active{% endif %}" href="/clients/{{ current_client.id }}/inbox">Inbox</a>
+          {% endif %}
+          <a class="nav-link {% if active_nav == 'clients' %}active{% endif %}" href="/clients">Clients</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

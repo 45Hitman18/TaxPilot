@@ -1,0 +1,13 @@
+{% if upload_results %}
+<ul class="upload-result-list" aria-live="polite">
+  {% for res in upload_results %}
+  <li class="upload-result-item">
+    <span class="badge {% if res.accepted %}badge-accepted{% else %}badge-rejected{% endif %}">
+      {% if res.accepted %}accepted{% else %}rejected{% endif %}
+    </span>
+    <strong class="mono">{{ res.filename }}</strong>
+    <span>{{ res.message }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

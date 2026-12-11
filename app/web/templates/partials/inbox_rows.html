@@ -1,0 +1,59 @@
+<div id="inbox-table-wrapper"
+     {% if any_processing %}
+     hx-get="/clients/{{ current_client.id }}/inbox/rows"
+     hx-trigger="every 3s"
+     hx-swap="outerHTML"
+     {% endif %}>
+  {% if any_processing %}
+  <div class="polling-indicator">Processing queued invoices&hellip; refreshing automatically every 3 seconds.</div>
+  {% endif %}
+
+  {% if documents %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>File Name</th>
+          <th>Supplier</th>
+          <th>Invoice No</th>
+          <th>Date</th>
+          <th class="num">Total</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr>
+          <td>
+            {% if doc.invoice %}
+            <a href="/invoices/{{ doc.invoice.id }}" class="mono">{{ doc.original_filename }}</a>
+            {% else %}
+            <span class="mono">{{ doc.original_filename }}</span>
+            {% endif %}
+            {% if doc.error_message %}
+            <div class="error-hint">{{ doc.error_message }}</div>
+            {% endif %}
+          </td>
+          <td>{{ doc.invoice.supplier_name if doc.invoice and doc.invoice.supplier_name else "—" }}</td>
+          <td class="mono">
+            {% if doc.invoice %}
+            <a href="/invoices/{{ doc.invoice.id }}">{{ doc.invoice.invoice_number or "—" }}</a>
+            {% else %}
+            —
+            {% endif %}
+          </td>
+          <td>{{ doc.invoice.invoice_date.isoformat() if doc.invoice and doc.invoice.invoice_date else "—" }}</td>
+          <td class="num mono">{{ doc.invoice.total_amount if doc.invoice else "—" }}</td>
+          <td><span class="badge badge-{{ doc.status.value }}">{{ doc.status.value }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No invoices uploaded for {{ current_client.name }} yet</h3>
+    <p>Drag and drop purchase invoice PDFs or images into the upload panel above to begin extraction.</p>
+  </div>
+  {% endif %}
+</div>

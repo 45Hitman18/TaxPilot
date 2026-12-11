@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Clients — GST Invoice Inbox{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Clients</h1>
+    <div class="subtitle">Isolated GST purchase-invoice workspaces managed by your firm</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Client Directory</h2>
+    {% if client_rows %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Client Name</th>
+            <th>GSTIN</th>
+            <th>State</th>
+            <th class="num">Invoices</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in client_rows %}
+          <tr>
+            <td><strong>{{ row.client.name }}</strong></td>
+            <td class="mono">{{ row.client.gstin }}</td>
+            <td>{{ row.state_name }} ({{ row.client.state_code }})</td>
+            <td class="num">{{ row.invoice_count }}</td>
+            <td><a href="/clients/{{ row.client.id }}/inbox">Open Inbox</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>No clients yet</h3>
+      <p>Add your first GST client on the right to start uploading purchase invoices.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Add Client</h2>
+    {% if form_errors %}
+    <div class="alert alert-error" role="alert">
+      <strong>Unable to add client:</strong>
+      <ul>
+        {% for err in form_errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <form method="post" action="/clients">
+      <div class="form-group">
+        <label for="client-name">Business Name</label>
+        <input id="client-name" name="name" type="text" required value="{{ form_values.name }}" placeholder="e.g. Navrang Textiles Pvt Ltd">
+      </div>
+      <div class="form-group">
+        <label for="client-gstin">15-Character GSTIN</label>
+        <input id="client-gstin" name="gstin" type="text" required maxlength="15" value="{{ form_values.gstin }}" class="mono" placeholder="e.g. 24AABCT1234F1ZW">
+        <div class="subtitle">State code and FY 2026-27 are derived automatically from the GSTIN.</div>
+      </div>
+      <button type="submit" class="btn">Create Client</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

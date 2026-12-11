@@ -1,5 +1,6 @@
 """Application configuration loaded from environment variables."""
 
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -38,6 +39,19 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str = ""
     LOG_LEVEL: str = "INFO"
+
+    GST_ALLOWED_RATES: Annotated[tuple[Decimal, ...], NoDecode] = (
+        Decimal("0"),
+        Decimal("0.25"),
+        Decimal("3"),
+        Decimal("5"),
+        Decimal("12"),
+        Decimal("18"),
+        Decimal("28"),
+        Decimal("40"),
+    )
+    GST_LINE_TOLERANCE: Decimal = Decimal("1.00")
+    GST_INVOICE_TOLERANCE: Decimal = Decimal("1.00")
 
     @field_validator("ALLOWED_EXTENSIONS", mode="before")
     @classmethod
@@ -86,6 +100,67 @@ class Settings(BaseSettings):
         raise ValueError(
             f"Invalid LOG_LEVEL: expected a string log level, got {type(value).__name__}."
         )
+
+    @field_validator("GST_ALLOWED_RATES", mode="before")
+    @classmethod
+    def parse_gst_allowed_rates(cls, value: object) -> tuple[Decimal, ...]:
+        """Parse comma-separated GST rate slabs or sequences into Decimal values."""
+        raw_items: list[object]
+        if isinstance(value, str):
+            raw_items = [part.strip() for part in value.split(",") if part.strip()]
+        elif isinstance(value, (list, tuple, set)):
+            raw_items = list(value)
+        else:
+            raise ValueError(
+                "Invalid GST_ALLOWED_RATES: expected comma-separated string or sequence, "
+                f"got {type(value).__name__}."
+            )
+
+        if not raw_items:
+            raise ValueError(
+                "Invalid GST_ALLOWED_RATES: expected at least one GST rate slab, got empty value."
+            )
+
+        parsed: list[Decimal] = []
+        for item in raw_items:
+            if isinstance(item, (bool, float)):
+                raise ValueError(
+                    "Invalid GST_ALLOWED_RATES entry: float and bool values are forbidden; "
+                    f"expected Decimal, int, or numeric string, got {type(item).__name__}."
+                )
+            try:
+                rate = item if isinstance(item, Decimal) else Decimal(str(item).strip())
+            except InvalidOperation as exc:
+                raise ValueError(
+                    f"Invalid GST_ALLOWED_RATES entry: expected numeric rate, got {item!r}."
+                ) from exc
+            if rate < Decimal("0") or rate > Decimal("100"):
+                raise ValueError(
+                    f"Invalid GST_ALLOWED_RATES entry: expected rate in [0, 100], got {rate}."
+                )
+            parsed.append(rate)
+        return tuple(parsed)
+
+    @field_validator("GST_LINE_TOLERANCE", "GST_INVOICE_TOLERANCE", mode="before")
+    @classmethod
+    def parse_tolerance_decimal(cls, value: object) -> Decimal:
+        """Validate non-negative Decimal tolerance values without accepting floats."""
+        if isinstance(value, (bool, float)):
+            raise ValueError(
+                "Invalid GST tolerance: float and bool values are forbidden; "
+                f"expected Decimal, int, or numeric string, got {type(value).__name__}."
+            )
+        try:
+            tol = value if isinstance(value, Decimal) else Decimal(str(value).strip())
+        except InvalidOperation as exc:
+            raise ValueError(
+                f"Invalid GST tolerance: expected non-negative decimal, got {value!r}."
+            ) from exc
+        if tol < Decimal("0.00"):
+            raise ValueError(
+                f"Invalid GST tolerance: expected value >= 0.00, got {tol}."
+            )
+        return tol.quantize(Decimal("0.01"))
 
 
 @lru_cache(maxsize=1)

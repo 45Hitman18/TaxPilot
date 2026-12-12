@@ -195,9 +195,63 @@
   max-width: 400px;
 }
 
+/* Dashboard Layout */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+.dashboard-grid > .card {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-grid-gap {
+  margin-bottom: var(--space-5);
+}
+
+.workflow-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.workflow-step {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+}
+
+.workflow-step-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.workflow-step-title {
+  font-weight: 600;
+  margin: 2px 0;
+}
+
+.rule-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 @media (max-width: 900px) {
-  .split-detail {
+  .split-detail,
+  .dashboard-grid {
     grid-template-columns: 1fr;
+  }
+  .workflow-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .preview-pane {
     position: static;

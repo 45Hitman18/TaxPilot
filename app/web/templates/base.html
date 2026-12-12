@@ -33,11 +33,20 @@
         </div>
 
         {% if clients %}
+        {% set switch_section = {
+          'dashboard': 'dashboard',
+          'inbox': 'inbox',
+          'review': 'review',
+          'exports': 'exports',
+          'register': 'register',
+          'audit': 'audit-log',
+          'settings': 'settings'
+        }.get(active_nav, 'inbox') %}
         <div class="sidebar-client-box">
           <label for="sidebar-client-select" class="label-caps">Active Client</label>
           <select id="sidebar-client-select"
                   aria-label="Switch client"
-                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
+                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/{{ switch_section }}';">
             {% for c in clients %}
             <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
               {{ c.name }} ({{ c.state_code }})
@@ -137,7 +146,7 @@
           <select id="topbar-client-select"
                   class="topbar-client-select"
                   aria-label="Change client"
-                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
+                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/{{ switch_section }}';">
             {% for c in clients %}
             <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
               {{ c.name }} ({{ c.state_code }})

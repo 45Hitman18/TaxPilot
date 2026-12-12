@@ -6,29 +6,37 @@ from app.models.enums import (
     AuditAction,
     DocumentSource,
     DocumentStatus,
+    ExportKind,
     ExtractionMethod,
     ExtractorProvider,
+    InvoiceStatus,
     UserRole,
     ValidationSeverity,
 )
+from app.models.export import Export, resolve_export_path
 from app.models.invoice import Invoice, InvoiceLine, ValidationResult
-from app.models.user import Client, ClientMember, FinancialYear, User
+from app.models.user import Client, ClientMember, ClientSettings, FinancialYear, User
 
 __all__ = [
     "AuditAction",
     "AuditLog",
     "Client",
     "ClientMember",
+    "ClientSettings",
     "Document",
     "DocumentSource",
     "DocumentStatus",
+    "Export",
+    "ExportKind",
     "ExtractionMethod",
     "ExtractorProvider",
     "FinancialYear",
     "Invoice",
     "InvoiceLine",
+    "InvoiceStatus",
     "User",
     "UserRole",
     "ValidationResult",
     "ValidationSeverity",
+    "resolve_export_path",
 ]

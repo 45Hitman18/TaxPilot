@@ -32,13 +32,19 @@ class Settings(BaseSettings):
 
     TESSERACT_CMD: str | None = None
 
-    LLM_PROVIDER: Literal["rule", "gemini", "openai", "ollama"] = "rule"
+    LLM_PROVIDER: Literal["rule", "gemini", "openai", "ollama", "hybrid"] = "rule"
+    HYBRID_LLM_PROVIDER: Literal["gemini", "openai", "ollama"] = "gemini"
     LLM_API_KEY: str = ""
     LLM_MODEL: str = ""
     OLLAMA_URL: str = "http://localhost:11434"
+    LLM_TIMEOUT_SECONDS: float = 30.0
+    LLM_CACHE_DIR: Path | None = None
 
     SECRET_KEY: str = ""
     LOG_LEVEL: str = "INFO"
+
+    WORKER_THREADS: int = 2
+    WORKER_POLL_INTERVAL_SECONDS: float = 0.5
 
     GST_ALLOWED_RATES: Annotated[tuple[Decimal, ...], NoDecode] = (
         Decimal("0"),
@@ -52,6 +58,7 @@ class Settings(BaseSettings):
     )
     GST_LINE_TOLERANCE: Decimal = Decimal("1.00")
     GST_INVOICE_TOLERANCE: Decimal = Decimal("1.00")
+    CONFIDENCE_THRESHOLD: Decimal = Decimal("0.80")
 
     @field_validator("ALLOWED_EXTENSIONS", mode="before")
     @classmethod
@@ -161,6 +168,45 @@ class Settings(BaseSettings):
                 f"Invalid GST tolerance: expected value >= 0.00, got {tol}."
             )
         return tol.quantize(Decimal("0.01"))
+
+    @field_validator("CONFIDENCE_THRESHOLD", mode="before")
+    @classmethod
+    def parse_confidence_threshold(cls, value: object) -> Decimal:
+        """Validate Decimal confidence threshold in [0.00, 1.00] without floats."""
+        if isinstance(value, (bool, float)):
+            raise ValueError(
+                "Invalid CONFIDENCE_THRESHOLD: float and bool values are forbidden; "
+                f"expected Decimal, int, or numeric string, got {type(value).__name__}."
+            )
+        try:
+            threshold = value if isinstance(value, Decimal) else Decimal(str(value).strip())
+        except InvalidOperation as exc:
+            raise ValueError(
+                f"Invalid CONFIDENCE_THRESHOLD: expected decimal in [0, 1], got {value!r}."
+            ) from exc
+        if threshold < Decimal("0.00") or threshold > Decimal("1.00"):
+            raise ValueError(
+                f"Invalid CONFIDENCE_THRESHOLD: expected value in [0.00, 1.00], got {threshold}."
+            )
+        return threshold.quantize(Decimal("0.01"))
+
+    @field_validator("WORKER_THREADS")
+    @classmethod
+    def validate_worker_threads(cls, value: int) -> int:
+        """Validate WORKER_THREADS is at least 1."""
+        if value < 1:
+            raise ValueError(f"Invalid WORKER_THREADS: expected >= 1, got {value}.")
+        return value
+
+    @field_validator("WORKER_POLL_INTERVAL_SECONDS")
+    @classmethod
+    def validate_worker_poll_interval(cls, value: float) -> float:
+        """Validate WORKER_POLL_INTERVAL_SECONDS is strictly positive."""
+        if value <= 0.0:
+            raise ValueError(
+                f"Invalid WORKER_POLL_INTERVAL_SECONDS: expected > 0.0, got {value}."
+            )
+        return value
 
 
 @lru_cache(maxsize=1)

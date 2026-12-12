@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}{{ current_client.name }} — Purchase Register{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Purchase Register</h1>
+    <div class="subtitle">
+      GSTIN: <span class="mono">{{ current_client.gstin }}</span> · Period: <strong>{{ report.period_label }}</strong>
+    </div>
+  </div>
+  <div class="header-actions">
+    <a class="btn"
+       href="/clients/{{ current_client.id }}/register/csv?fy_id={{ report.selected_fy.id if report.selected_fy else '' }}&month={{ report.selected_month if report.selected_month is not none else 'all' }}">
+      Download CSV
+    </a>
+    <a class="btn btn-secondary"
+       target="_blank"
+       href="/clients/{{ current_client.id }}/register/print?fy_id={{ report.selected_fy.id if report.selected_fy else '' }}&month={{ report.selected_month if report.selected_month is not none else 'all' }}">
+      Printable HTML
+    </a>
+    <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+  </div>
+</div>
+
+<section class="card">
+  <form method="get" action="/clients/{{ current_client.id }}/register" class="form-grid">
+    <label>
+      Financial Year
+      <select name="fy_id">
+        {% for fy in report.financial_years %}
+        <option value="{{ fy.id }}" {% if report.selected_fy and report.selected_fy.id == fy.id %}selected{% endif %}>
+          {{ fy.label }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Month (Invoice Date)
+      <select name="month">
+        <option value="all" {% if report.selected_month is none %}selected{% endif %}>All months</option>
+        {% for m_num, m_name in month_choices %}
+        <option value="{{ m_num }}" {% if report.selected_month == m_num %}selected{% endif %}>{{ m_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="upload-actions">
+      <button type="submit" class="btn">Apply Filter</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Reconciliation</h2>
+  {% if report.reconciled %}
+  <div class="alert alert-success">
+    <span aria-hidden="true">&#10003;</span>
+    Register total equals the sum of {{ report.rows|length }} approved invoice(s)
+    (<strong class="mono">&#8377;{{ "%.2f"|format(report.totals.total_amount) }}</strong>).
+  </div>
+  {% else %}
+  <div class="alert alert-error">
+    Reconciliation warning: rendered sum &#8377;{{ "%.2f"|format(report.totals.total_amount) }}
+    ({{ report.rows|length }} rows) differs from DB sum &#8377;{{ "%.2f"|format(report.db_total_amount) }}
+    ({{ report.db_invoice_count }} rows).
+  </div>
+  {% endif %}
+  {% if report.unapproved_count > 0 %}
+  <p class="subtitle">
+    {{ report.unapproved_count }} invoice(s) in this period are not yet approved and are not included.
+  </p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Approved Purchase Invoices</h2>
+  {% if report.rows %}
+  <div class="table-wrap">
+    <table>
+    <thead>
+      <tr>
+        <th>Sr</th>
+        <th>Invoice Date</th>
+        <th>Invoice No</th>
+        <th>Supplier</th>
+        <th>GSTIN</th>
+        <th>Place of Supply</th>
+        <th>Taxable Value</th>
+        <th>CGST</th>
+        <th>SGST</th>
+        <th>IGST</th>
+        <th>Cess</th>
+        <th>Round Off</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in report.rows %}
+      <tr>
+        <td class="mono">{{ row.sr }}</td>
+        <td class="mono">{{ row.invoice_date.strftime("%d-%m-%Y") if row.invoice_date else "" }}</td>
+        <td class="mono"><a href="/invoices/{{ row.invoice_id }}">{{ row.invoice_number }}</a></td>
+        <td>{{ row.supplier_name }}</td>
+        <td class="mono">{{ row.supplier_gstin }}</td>
+        <td>{{ row.place_of_supply }}</td>
+        <td class="mono">{{ "%.2f"|format(row.taxable_value) }}</td>
+        <td class="mono">{{ "%.2f"|format(row.cgst) }}</td>
+        <td class="mono">{{ "%.2f"|format(row.sgst) }}</td>
+        <td class="mono">{{ "%.2f"|format(row.igst) }}</td>
+        <td class="mono">{{ "%.2f"|format(row.cess) }}</td>
+        <td class="mono">{{ "%.2f"|format(row.round_off) }}</td>
+        <td class="mono"><strong>{{ "%.2f"|format(row.total_amount) }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="6">Totals ({{ report.rows|length }} approved)</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.taxable_value) }}</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.cgst) }}</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.sgst) }}</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.igst) }}</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.cess) }}</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.round_off) }}</th>
+        <th class="mono">{{ "%.2f"|format(report.totals.total_amount) }}</th>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No approved purchase invoices found for {{ report.period_label }}.</p>
+  {% endif %}
+</section>
+
+{% if report.rows %}
+<section class="card">
+  <h2>Summary Breakdown</h2>
+
+  <h3>By Tax Type</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Tax Type</th>
+        <th>Invoices</th>
+        <th>Taxable Value</th>
+        <th>Total Tax</th>
+        <th>Total Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in report.tax_type_summary %}
+      <tr>
+        <td>{{ item.label }}</td>
+        <td class="mono">{{ item.count }}</td>
+        <td class="mono">{{ "%.2f"|format(item.taxable_value) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.tax_amount) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.total_amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>By GST Rate (Line Items)</h3>
+  {% if report.rate_summary %}
+  <table>
+    <thead>
+      <tr>
+        <th>GST Rate %</th>
+        <th>Lines</th>
+        <th>Taxable Value</th>
+        <th>CGST</th>
+        <th>SGST</th>
+        <th>IGST</th>
+        <th>Line Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in report.rate_summary %}
+      <tr>
+        <td class="mono">{{ "%.2f"|format(item.gst_rate) }}%</td>
+        <td class="mono">{{ item.line_count }}</td>
+        <td class="mono">{{ "%.2f"|format(item.taxable_value) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.cgst) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.sgst) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.igst) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-state">No line items recorded for approved invoices in this period.</p>
+  {% endif %}
+
+  <h3>Top 10 Suppliers</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Supplier</th>
+        <th>GSTIN</th>
+        <th>Invoices</th>
+        <th>Taxable Value</th>
+        <th>Total Tax</th>
+        <th>Total Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in report.top_suppliers %}
+      <tr>
+        <td>{{ item.supplier_name }}</td>
+        <td class="mono">{{ item.supplier_gstin }}</td>
+        <td class="mono">{{ item.invoice_count }}</td>
+        <td class="mono">{{ "%.2f"|format(item.taxable_value) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.total_tax) }}</td>
+        <td class="mono">{{ "%.2f"|format(item.total_amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

@@ -23,6 +23,7 @@ from app.models.enums import UserRole
 if TYPE_CHECKING:
     from app.models.audit import AuditLog
     from app.models.document import Document
+    from app.models.export import Export
     from app.models.invoice import Invoice
 
 
@@ -72,6 +73,10 @@ class User(Base):
         back_populates="approver",
         foreign_keys="Invoice.approved_by",
     )
+    exports: Mapped[list[Export]] = relationship(
+        back_populates="creator",
+        foreign_keys="Export.created_by",
+    )
     audit_logs: Mapped[list[AuditLog]] = relationship(back_populates="user")
 
 
@@ -114,6 +119,91 @@ class Client(Base):
         back_populates="client",
         passive_deletes=True,
     )
+    settings: Mapped[ClientSettings | None] = relationship(
+        back_populates="client",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    exports: Mapped[list[Export]] = relationship(
+        back_populates="client",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ClientSettings(Base):
+    """Per-client Tally export and ledger mapping configuration (one row per client)."""
+
+    __tablename__ = "client_settings"
+
+    client_id: Mapped[int] = mapped_column(
+        ForeignKey("clients.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    tally_company_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    purchase_ledger: Mapped[str] = mapped_column(
+        String(255),
+        default="Purchase Account",
+        server_default="Purchase Account",
+        nullable=False,
+    )
+    input_cgst_ledger: Mapped[str] = mapped_column(
+        String(255),
+        default="Input CGST",
+        server_default="Input CGST",
+        nullable=False,
+    )
+    input_sgst_ledger: Mapped[str] = mapped_column(
+        String(255),
+        default="Input SGST",
+        server_default="Input SGST",
+        nullable=False,
+    )
+    input_igst_ledger: Mapped[str] = mapped_column(
+        String(255),
+        default="Input IGST",
+        server_default="Input IGST",
+        nullable=False,
+    )
+    input_cess_ledger: Mapped[str] = mapped_column(
+        String(255),
+        default="Input Cess",
+        server_default="Input Cess",
+        nullable=False,
+    )
+    round_off_ledger: Mapped[str] = mapped_column(
+        String(255),
+        default="Round Off",
+        server_default="Round Off",
+        nullable=False,
+    )
+    voucher_type: Mapped[str] = mapped_column(
+        String(64),
+        default="Purchase",
+        server_default="Purchase",
+        nullable=False,
+    )
+    create_party_ledgers: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+    party_group: Mapped[str] = mapped_column(
+        String(255),
+        default="Sundry Creditors",
+        server_default="Sundry Creditors",
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utcnow,
+        onupdate=_utcnow,
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    client: Mapped[Client] = relationship(back_populates="settings")
 
 
 class ClientMember(Base):

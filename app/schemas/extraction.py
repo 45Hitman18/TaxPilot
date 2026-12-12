@@ -140,6 +140,18 @@ OptionalGstin = Annotated[str | None, BeforeValidator(_validate_gstin)]
 OptionalStateCode = Annotated[str | None, BeforeValidator(_validate_state_code)]
 
 
+class FieldConfidenceEntry(BaseModel):
+    """Per-field confidence metadata including OCR cleanup or hybrid disagreement."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    value: str | None = None
+    confidence: ConfidenceDecimal
+    ocr_corrected_from: str | None = None
+    llm_value: str | None = None
+    rule_value: str | None = None
+
+
 class InvoiceLineExtraction(BaseModel):
     """Structured schema for a single line item extracted from a purchase invoice."""
 
@@ -164,26 +176,28 @@ class InvoiceExtraction(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    supplier_name: str = Field(min_length=1, max_length=255)
+    supplier_name: str | None = Field(default=None, max_length=255)
     supplier_gstin: OptionalGstin = None
     supplier_state_code: OptionalStateCode = None
     buyer_name: str | None = Field(default=None, max_length=255)
     buyer_gstin: OptionalGstin = None
-    invoice_number: str = Field(min_length=1, max_length=128)
-    invoice_date: date
+    invoice_number: str | None = Field(default=None, max_length=128)
+    invoice_date: date | None = None
     place_of_supply_code: OptionalStateCode = None
     reverse_charge: bool = False
 
-    taxable_value: NonNegativeMoney
-    cgst: NonNegativeMoney = Decimal("0.00")
-    sgst: NonNegativeMoney = Decimal("0.00")
-    igst: NonNegativeMoney = Decimal("0.00")
-    cess: NonNegativeMoney = Decimal("0.00")
-    round_off: SignedMoney = Decimal("0.00")
-    total_amount: NonNegativeMoney
+    taxable_value: NonNegativeMoney | None = None
+    cgst: NonNegativeMoney | None = None
+    sgst: NonNegativeMoney | None = None
+    igst: NonNegativeMoney | None = None
+    cess: NonNegativeMoney | None = None
+    round_off: SignedMoney | None = None
+    total_amount: NonNegativeMoney | None = None
 
     lines: list[InvoiceLineExtraction] = Field(default_factory=list)
-    field_confidence: dict[str, ConfidenceDecimal] = Field(default_factory=dict)
+    field_confidence: dict[str, ConfidenceDecimal | FieldConfidenceEntry] = Field(
+        default_factory=dict
+    )
 
     @field_validator("invoice_date", mode="before")
     @classmethod

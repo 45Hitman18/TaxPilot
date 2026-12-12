@@ -21,7 +21,14 @@ if str(REPO_ROOT) not in sys.path:
 
 from app.db import SessionLocal  # noqa: E402
 from app.gst.gstin import is_valid_gstin  # noqa: E402
-from app.models import Client, ClientMember, FinancialYear, User, UserRole  # noqa: E402
+from app.models import (  # noqa: E402
+    Client,
+    ClientMember,
+    ClientSettings,
+    FinancialYear,
+    User,
+    UserRole,
+)
 
 DEFAULT_ADMIN_PASSWORD = "DemoAdmin#2026"
 DEFAULT_STAFF_PASSWORD = "DemoStaff#2026"
@@ -130,6 +137,21 @@ def _ensure_financial_year(
     return fy
 
 
+def _ensure_client_settings(db: Session, *, client: Client) -> ClientSettings:
+    """Ensure a ClientSettings row with default Tally/ledger mappings exists."""
+    settings_row = db.get(ClientSettings, client.id)
+    if settings_row is not None:
+        return settings_row
+
+    settings_row = ClientSettings(
+        client_id=client.id,
+        tally_company_name=client.name,
+    )
+    db.add(settings_row)
+    db.flush()
+    return settings_row
+
+
 def seed_database(db: Session) -> dict[str, object]:
     """Idempotently seed demo users, clients, memberships, and FY 2026-27."""
     admin_password = os.getenv("SEED_ADMIN_PASSWORD") or DEFAULT_ADMIN_PASSWORD
@@ -170,6 +192,7 @@ def seed_database(db: Session) -> dict[str, object]:
             state_code=spec["state_code"],
         )
         _ensure_financial_year(db, client_id=client.id)
+        _ensure_client_settings(db, client=client)
         clients.append(client)
 
     # Disjoint per-client isolation for the two staff accounts:

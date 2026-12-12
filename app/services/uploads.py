@@ -6,12 +6,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import BackgroundTasks, UploadFile
-from sqlalchemy.orm import Session, sessionmaker
+from fastapi import UploadFile
+from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
-from app.db import SessionLocal
-from app.extraction.pipeline import enqueue_document_processing
 from app.models import (
     AuditAction,
     AuditLog,
@@ -154,12 +152,10 @@ async def ingest_uploads(
     client_id: int,
     user_id: int | None,
     files: Sequence[UploadFile],
-    background_tasks: BackgroundTasks | None = None,
     settings: Settings | None = None,
-    session_factory: sessionmaker[Session] = SessionLocal,
     source: DocumentSource = DocumentSource.UPLOAD,
 ) -> list[Document]:
-    """Validate, hash, store under STORAGE_DIR/<client_id>/<sha256>.<ext>, and queue files."""
+    """Validate, hash, store under STORAGE_DIR/<client_id>/<sha256>.<ext>, and persist rows."""
     if not files:
         raise UploadValidationError(
             "No files supplied: expected at least 1 invoice file, got 0 files."
@@ -229,12 +225,6 @@ async def ingest_uploads(
 
     for doc in created_docs:
         db.refresh(doc)
-        if background_tasks is not None:
-            enqueue_document_processing(
-                background_tasks,
-                doc.id,
-                session_factory=session_factory,
-            )
 
     logger.info(
         "Ingested %d document(s) for client_id=%d by user_id=%s",
@@ -251,9 +241,7 @@ async def ingest_uploads_per_file(
     client_id: int,
     user_id: int | None,
     files: Sequence[UploadFile],
-    background_tasks: BackgroundTasks | None = None,
     settings: Settings | None = None,
-    session_factory: sessionmaker[Session] = SessionLocal,
     source: DocumentSource = DocumentSource.UPLOAD,
 ) -> list[UploadFileResult]:
     """Validate and ingest each uploaded file independently, returning per-file outcomes."""
@@ -349,11 +337,5 @@ async def ingest_uploads_per_file(
         db.commit()
         for doc in accepted_docs:
             db.refresh(doc)
-            if background_tasks is not None:
-                enqueue_document_processing(
-                    background_tasks,
-                    doc.id,
-                    session_factory=session_factory,
-                )
 
     return results

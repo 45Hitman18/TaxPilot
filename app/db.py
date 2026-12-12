@@ -33,15 +33,17 @@ def create_app_engine(database_url: str) -> Engine:
     connect_args: dict[str, object] = {}
     if url.drivername.startswith("sqlite"):
         connect_args["check_same_thread"] = False
+        connect_args["timeout"] = 30.0
     return create_engine(database_url, connect_args=connect_args, future=True)
 
 
 @event.listens_for(Engine, "connect")
 def _enable_sqlite_foreign_keys(dbapi_connection: object, _connection_record: object) -> None:
-    """Enable SQLite foreign key enforcement on every new database connection."""
+    """Enable SQLite foreign key enforcement and busy timeout on every connection."""
     if isinstance(dbapi_connection, sqlite3.Connection):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
 
 

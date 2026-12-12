@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ current_client.name }} — Tally Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Tally &amp; Ledger Settings</h1>
+    <div class="subtitle">
+      GSTIN: <span class="mono">{{ current_client.gstin }}</span> · State Code: <span class="mono">{{ current_client.state_code }}</span>
+    </div>
+  </div>
+  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+</div>
+
+{% if saved %}
+<div class="alert alert-success">Settings saved and audited.</div>
+{% endif %}
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<section class="card">
+  <h2>Tally Voucher &amp; Ledger Mapping</h2>
+  <form method="post" action="/clients/{{ current_client.id }}/settings" class="form-grid" data-warn-unsaved>
+    <label>
+      Tally Company Name
+      <input type="text" name="tally_company_name" value="{{ client_settings.tally_company_name or current_client.name }}" required>
+    </label>
+    <label>
+      Voucher Type
+      <input type="text" name="voucher_type" value="{{ client_settings.voucher_type }}" required>
+    </label>
+    <label>
+      Purchase Ledger
+      <input type="text" name="purchase_ledger" value="{{ client_settings.purchase_ledger }}" required>
+    </label>
+    <label>
+      Input CGST Ledger
+      <input type="text" name="input_cgst_ledger" value="{{ client_settings.input_cgst_ledger }}" required>
+    </label>
+    <label>
+      Input SGST Ledger
+      <input type="text" name="input_sgst_ledger" value="{{ client_settings.input_sgst_ledger }}" required>
+    </label>
+    <label>
+      Input IGST Ledger
+      <input type="text" name="input_igst_ledger" value="{{ client_settings.input_igst_ledger }}" required>
+    </label>
+    <label>
+      Input Cess Ledger
+      <input type="text" name="input_cess_ledger" value="{{ client_settings.input_cess_ledger }}" required>
+    </label>
+    <label>
+      Round Off Ledger
+      <input type="text" name="round_off_ledger" value="{{ client_settings.round_off_ledger }}" required>
+    </label>
+    <label>
+      Party Group
+      <input type="text" name="party_group" value="{{ client_settings.party_group }}" required>
+    </label>
+    <label class="checkbox-inline">
+      <input type="checkbox" name="create_party_ledgers" value="true" {% if client_settings.create_party_ledgers %}checked{% endif %}>
+      Create Party Ledger Masters in Tally XML
+    </label>
+    <div class="upload-actions">
+      <button type="submit" class="btn">Save Settings</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -10,8 +10,22 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.gst.gstin import state_code_of, validate_gstin
 from app.gst.state_codes import state_name_of
-from app.models import Client, ClientMember, FinancialYear, Invoice, User, UserRole
-from app.web.auth import get_accessible_clients, get_current_user
+from app.models import (
+    AuditAction,
+    AuditLog,
+    Client,
+    ClientMember,
+    ClientSettings,
+    FinancialYear,
+    Invoice,
+    User,
+    UserRole,
+)
+from app.web.auth import (
+    get_accessible_clients,
+    get_current_user,
+    get_scoped_client_settings,
+)
 
 router = APIRouter()
 
@@ -140,8 +154,108 @@ def create_client(
             end_date=date(2027, 3, 31),
         )
     )
+    db.add(
+        ClientSettings(
+            client_id=new_client.id,
+            tally_company_name=new_client.name,
+        )
+    )
     if user.role != UserRole.ADMIN:
         db.add(ClientMember(user_id=user.id, client_id=new_client.id))
 
     db.commit()
     return RedirectResponse(url=f"/clients/{new_client.id}/inbox", status_code=303)
+
+
+def _require_admin(user: User) -> None:
+    """Enforce admin role on client accounting/Tally settings pages."""
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin privileges required: expected admin role to edit client settings.",
+        )
+
+
+@router.get("/clients/{client_id}/settings", response_class=HTMLResponse)
+def client_settings_page(
+    request: Request,
+    client_id: int,
+    saved: int = 0,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> HTMLResponse:
+    """Render Tally company and ledger mapping settings for an admin."""
+    _require_admin(user)
+    client_settings = get_scoped_client_settings(db, user, client_id)
+    client = db.get(Client, client_id)
+    clients = get_accessible_clients(db, user)
+    templates = request.app.state.templates
+    return templates.TemplateResponse(
+        request=request,
+        name="client_settings.html",
+        context={
+            "user": user,
+            "clients": clients,
+            "current_client": client,
+            "client_settings": client_settings,
+            "saved": bool(saved),
+            "error": None,
+            "active_nav": "settings",
+        },
+    )
+
+
+@router.post("/clients/{client_id}/settings", response_class=HTMLResponse)
+def update_client_settings(
+    request: Request,
+    client_id: int,
+    tally_company_name: str = Form(default=""),
+    voucher_type: str = Form(default="Purchase"),
+    purchase_ledger: str = Form(default="Purchase Account"),
+    input_cgst_ledger: str = Form(default="Input CGST"),
+    input_sgst_ledger: str = Form(default="Input SGST"),
+    input_igst_ledger: str = Form(default="Input IGST"),
+    input_cess_ledger: str = Form(default="Input Cess"),
+    round_off_ledger: str = Form(default="Round Off"),
+    party_group: str = Form(default="Sundry Creditors"),
+    create_party_ledgers: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Update and audit Tally company and ledger settings for a client (admin only)."""
+    _require_admin(user)
+    client_settings = get_scoped_client_settings(db, user, client_id)
+    client = db.get(Client, client_id)
+
+    updates: dict[str, object] = {
+        "tally_company_name": tally_company_name.strip() or (client.name if client else ""),
+        "voucher_type": voucher_type.strip() or "Purchase",
+        "purchase_ledger": purchase_ledger.strip() or "Purchase Account",
+        "input_cgst_ledger": input_cgst_ledger.strip() or "Input CGST",
+        "input_sgst_ledger": input_sgst_ledger.strip() or "Input SGST",
+        "input_igst_ledger": input_igst_ledger.strip() or "Input IGST",
+        "input_cess_ledger": input_cess_ledger.strip() or "Input Cess",
+        "round_off_ledger": round_off_ledger.strip() or "Round Off",
+        "party_group": party_group.strip() or "Sundry Creditors",
+        "create_party_ledgers": create_party_ledgers is not None,
+    }
+
+    for field, new_val in updates.items():
+        old_val = getattr(client_settings, field)
+        if old_val != new_val:
+            setattr(client_settings, field, new_val)
+            db.add(
+                AuditLog(
+                    user_id=user.id,
+                    client_id=client_id,
+                    entity_type="client_settings",
+                    entity_id=str(client_id),
+                    action=AuditAction.UPDATE,
+                    field=field,
+                    old_value=None if old_val is None else str(old_val),
+                    new_value=None if new_val is None else str(new_val),
+                )
+            )
+
+    db.commit()
+    return RedirectResponse(url=f"/clients/{client_id}/settings?saved=1", status_code=303)

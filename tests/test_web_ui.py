@@ -49,6 +49,7 @@ def web_client(
         DATABASE_URL=f"sqlite:///{db_path.as_posix()}",
         STORAGE_DIR=storage_dir,
         MAX_UPLOAD_MB=1,
+        WORKER_POLL_INTERVAL_SECONDS=0.05,
     )
 
     with SessionFactory() as db:
@@ -194,7 +195,9 @@ def test_inbox_empty_state_upload_mixed_files_and_invoice_detail(
     assert "signature mismatch" in upload_resp.text
     assert "exceeds maximum size" in upload_resp.text
 
-    # TestClient runs FastAPI BackgroundTasks synchronously on response exit
+    # Background worker picks up the accepted UPLOADED document
+    assert app.state.worker is not None
+    assert app.state.worker.wait_until_empty(timeout=15.0)
     rows_resp = client.get("/clients/1/inbox/rows")
     assert rows_resp.status_code == 200
     assert "extracted" in rows_resp.text
@@ -321,8 +324,8 @@ def test_client_isolation_blocks_staff_access_to_other_client(
     app.dependency_overrides[get_current_user] = _as_staff
     try:
         assert client.get("/clients/1/inbox").status_code == 200
-        assert client.get("/clients/2/inbox").status_code == 403
-        assert client.get(f"/invoices/{ka_inv_id}").status_code == 403
-        assert client.get(f"/invoices/{ka_inv_id}/preview").status_code == 403
+        assert client.get("/clients/2/inbox").status_code == 404
+        assert client.get(f"/invoices/{ka_inv_id}").status_code == 404
+        assert client.get(f"/invoices/{ka_inv_id}/preview").status_code == 404
     finally:
         app.dependency_overrides.pop(get_current_user, None)

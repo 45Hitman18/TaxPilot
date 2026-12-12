@@ -1,3 +1,4 @@
+{% from "macros/ui.html" import icon, status_badge %}
 <div id="inbox-table-wrapper"
      {% if any_processing %}
      hx-get="/clients/{{ current_client.id }}/inbox/rows"
@@ -25,13 +26,15 @@
         {% for doc in documents %}
         <tr>
           <td>
+            {% set is_pdf_file = doc.original_filename.lower().endswith('.pdf') %}
+            {{ icon('file-pdf' if is_pdf_file else 'file-image', 15) }}
             {% if doc.invoice %}
             <a href="/invoices/{{ doc.invoice.id }}" class="mono">{{ doc.original_filename }}</a>
             {% else %}
             <span class="mono">{{ doc.original_filename }}</span>
             {% endif %}
             {% if doc.error_message %}
-            <div class="error-hint">{{ doc.error_message }}</div>
+            <div class="field-error-text">{{ doc.error_message }}</div>
             {% endif %}
           </td>
           <td>{{ doc.invoice.supplier_name if doc.invoice and doc.invoice.supplier_name else "—" }}</td>
@@ -42,9 +45,9 @@
             —
             {% endif %}
           </td>
-          <td>{{ doc.invoice.invoice_date.isoformat() if doc.invoice and doc.invoice.invoice_date else "—" }}</td>
-          <td class="num mono">{{ doc.invoice.total_amount if doc.invoice else "—" }}</td>
-          <td><span class="badge badge-{{ doc.status.value }}">{{ doc.status.value }}</span></td>
+          <td class="mono">{{ doc.invoice.invoice_date|date_table if doc.invoice and doc.invoice.invoice_date else "—" }}</td>
+          <td class="num">{{ doc.invoice.total_amount|inr if doc.invoice and doc.invoice.total_amount is not none else "—" }}</td>
+          <td>{{ status_badge(doc.status) }}</td>
         </tr>
         {% endfor %}
       </tbody>

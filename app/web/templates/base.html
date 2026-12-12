@@ -1,44 +1,166 @@
+{% from "macros/ui.html" import icon %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}GST Invoice Inbox{% endblock %}</title>
-  <link rel="stylesheet" href="/static/styles.css">
+  <title>{% block title %}GST Invoice Inbox — TaxPilot{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/pages.css">
   <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/">
-        <span>GST Invoice Inbox</span>
-        <span class="brand-tag">TaxPilot</span>
-      </a>
-      <div class="topbar-controls">
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <div class="app-shell">
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand-row">
+          <a class="brand" href="/">
+            {{ icon('inbox', 20) }}
+            <span class="sidebar-label">GST Invoice Inbox</span>
+          </a>
+          <button type="button" id="sidebar-collapse-btn" class="btn btn-ghost btn-sm" aria-label="Toggle sidebar">
+            {{ icon('chevron-left', 16) }}
+          </button>
+        </div>
+
         {% if clients %}
-        <label class="client-switcher">
-          <span>Client:</span>
-          <select aria-label="Switch client" onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
+        <div class="sidebar-client-box">
+          <label for="sidebar-client-select" class="sr-only">Switch client</label>
+          <select id="sidebar-client-select"
+                  aria-label="Switch client"
+                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
             {% for c in clients %}
             <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
               {{ c.name }} ({{ c.state_code }})
             </option>
             {% endfor %}
           </select>
-        </label>
-        {% endif %}
-        <nav class="nav-links" aria-label="Primary navigation">
           {% if current_client %}
-          <a class="nav-link {% if active_nav == 'inbox' %}active{% endif %}" href="/clients/{{ current_client.id }}/inbox">Inbox</a>
+          <div class="sidebar-client-meta mono">
+            {{ current_client.gstin }} · FY 2026-27
+          </div>
           {% endif %}
-          <a class="nav-link {% if active_nav == 'clients' %}active{% endif %}" href="/clients">Clients</a>
+        </div>
+        {% endif %}
+
+        <nav class="sidebar-nav" aria-label="Primary navigation">
+          {% if current_client %}
+          <a class="sidebar-link {% if active_nav == 'dashboard' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/inbox"
+             {% if active_nav == 'dashboard' %}aria-current="page"{% endif %}>
+            {{ icon('dashboard', 16) }}
+            <span class="sidebar-label">Dashboard</span>
+          </a>
+          <a class="sidebar-link {% if active_nav == 'inbox' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/inbox"
+             {% if active_nav == 'inbox' %}aria-current="page"{% endif %}>
+            {{ icon('inbox', 16) }}
+            <span class="sidebar-label">Inbox</span>
+          </a>
+          <a class="sidebar-link {% if active_nav == 'review' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/inbox?status=needs_review"
+             {% if active_nav == 'review' %}aria-current="page"{% endif %}>
+            {{ icon('review', 16) }}
+            <span class="sidebar-label">Review</span>
+          </a>
+          <a class="sidebar-link {% if active_nav == 'exports' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/exports"
+             {% if active_nav == 'exports' %}aria-current="page"{% endif %}>
+            {{ icon('exports', 16) }}
+            <span class="sidebar-label">Exports</span>
+          </a>
+          <a class="sidebar-link {% if active_nav == 'register' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/register"
+             {% if active_nav == 'register' %}aria-current="page"{% endif %}>
+            {{ icon('register', 16) }}
+            <span class="sidebar-label">Register</span>
+          </a>
+          <a class="sidebar-link {% if active_nav == 'audit' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/audit-log"
+             {% if active_nav == 'audit' %}aria-current="page"{% endif %}>
+            {{ icon('audit', 16) }}
+            <span class="sidebar-label">Audit log</span>
+          </a>
+          {% if user and user.role.value == 'admin' %}
+          <a class="sidebar-link {% if active_nav == 'settings' %}active{% endif %}"
+             href="/clients/{{ current_client.id }}/settings"
+             {% if active_nav == 'settings' %}aria-current="page"{% endif %}>
+            {{ icon('settings', 16) }}
+            <span class="sidebar-label">Settings</span>
+          </a>
+          {% endif %}
+          {% endif %}
+          <a class="sidebar-link {% if active_nav == 'clients' %}active{% endif %}"
+             href="/clients"
+             {% if active_nav == 'clients' %}aria-current="page"{% endif %}>
+            {{ icon('clients', 16) }}
+            <span class="sidebar-label">Clients</span>
+          </a>
         </nav>
       </div>
-    </div>
-  </header>
 
-  <main class="container">
-    {% block content %}{% endblock %}
-  </main>
+      <div class="sidebar-footer">
+        <span class="sidebar-footer-text">TaxPilot v0.1.0</span>
+        <a href="/health/ui" class="sidebar-link {% if active_nav == 'health' %}active{% endif %}" title="System health">
+          {{ icon('health', 14) }}
+          <span class="sidebar-label">Health</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobile-menu-btn" class="btn btn-ghost btn-sm" aria-label="Open menu">
+            {{ icon('menu', 18) }}
+          </button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            {% block breadcrumb %}
+            <a href="/clients">Clients</a>
+            {% if current_client %}
+            <span aria-hidden="true">/</span>
+            <span>{{ current_client.name }}</span>
+            {% endif %}
+            {% endblock %}
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          {% if current_client %}
+          <form method="get" action="/clients/{{ current_client.id }}/inbox" class="global-search" role="search">
+            <label for="global-search-input" class="sr-only">Search invoices</label>
+            <input id="global-search-input"
+                   type="search"
+                   name="q"
+                   value="{{ request.query_params.get('q', '') if request else '' }}"
+                   placeholder="Search invoice, supplier, GSTIN...">
+            <button type="submit" class="btn btn-secondary btn-sm" aria-label="Search">
+              {{ icon('search', 14) }}
+            </button>
+          </form>
+          {% endif %}
+
+          {% if user %}
+          <div class="meta-pill">
+            {{ icon('user', 13) }}
+            <span>{{ user.full_name }} ({{ user.role.value }})</span>
+            <a href="/login">Sign out</a>
+          </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <main id="main-content" class="container">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

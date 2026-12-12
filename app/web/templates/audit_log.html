@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import empty_state %}
+{% block title %}{{ current_client.name }} — Audit Log{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Audit Log</h1>
+    <div class="subtitle">Chronological record of every upload, edit, approval, rejection, and export.</div>
+  </div>
+  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+</div>
+
+<section class="card">
+  <form method="get" action="/clients/{{ current_client.id }}/audit-log" class="form-grid">
+    <div class="field-group">
+      <label for="audit-action">Action</label>
+      <select id="audit-action" name="action">
+        <option value="">All actions</option>
+        {% for act in ['create', 'update', 'approve', 'reject', 'export', 'upload'] %}
+        <option value="{{ act }}" {% if filter_action == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field-group">
+      <label for="audit-entity">Entity</label>
+      <select id="audit-entity" name="entity_type">
+        <option value="">All entities</option>
+        {% for ent in ['invoice', 'invoice_line', 'document', 'export', 'client_settings'] %}
+        <option value="{{ ent }}" {% if filter_entity == ent %}selected{% endif %}>{{ ent }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="upload-actions">
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  {% if entries %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          <th>Entity</th>
+          <th>Action</th>
+          <th>Field</th>
+          <th>Old Value &rarr; New Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in entries %}
+        <tr>
+          <td class="mono">{{ row.created_at|datetime_detail }}</td>
+          <td>{{ row.user.email if row.user else "system" }}</td>
+          <td class="mono">{{ row.entity_type }} #{{ row.entity_id }}</td>
+          <td>{{ row.action.value }}</td>
+          <td class="mono">{{ row.field or "—" }}</td>
+          <td class="mono">
+            <span>{{ row.old_value if row.old_value is not none else "—" }}</span>
+            &rarr;
+            <strong>{{ row.new_value if row.new_value is not none else "—" }}</strong>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('audit', 'No audit entries found', 'No matching audit events were recorded for this filter.') }}
+  {% endif %}
+</section>
+{% endblock %}

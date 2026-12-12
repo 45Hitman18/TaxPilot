@@ -1,0 +1,42 @@
+{% macro icon(name, size=16, cls='') -%}
+<svg class="icon {{ cls }}" width="{{ size }}" height="{{ size }}" aria-hidden="true" focusable="false"><use href="/static/icons.svg#icon-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro status_badge(status_val) -%}
+{% set val = status_val.value if status_val is not string and status_val.value is defined else (status_val|string) %}
+{% if val == 'approved' %}
+<span class="badge badge-approved">{{ icon('check-circle', 13) }} Approved</span>
+{% elif val == 'needs_review' %}
+<span class="badge badge-needs_review">{{ icon('alert-triangle', 13) }} Needs review</span>
+{% elif val == 'extracted' %}
+<span class="badge badge-extracted">{{ icon('check', 13) }} Ready to approve</span>
+{% elif val == 'rejected' %}
+<span class="badge badge-rejected">{{ icon('x', 13) }} Rejected</span>
+{% elif val == 'failed' %}
+<span class="badge badge-failed">{{ icon('alert-circle', 13) }} Failed</span>
+{% elif val == 'processing' %}
+<span class="badge badge-processing">{{ icon('audit', 13) }} Processing</span>
+{% else %}
+<span class="badge badge-uploaded">{{ icon('upload', 13) }} Uploaded</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro severity_badge(sev_val) -%}
+{% set val = sev_val.value if sev_val is not string and sev_val.value is defined else (sev_val|string) %}
+{% if val == 'error' %}
+<span class="badge badge-error">{{ icon('alert-circle', 13) }} Error</span>
+{% else %}
+<span class="badge badge-warning">{{ icon('alert-triangle', 13) }} Warning</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty_state(icon_name, title, explanation, action_href=None, action_label=None) -%}
+<div class="empty-state">
+  <div class="empty-state-icon">{{ icon(icon_name, 28) }}</div>
+  <h3>{{ title }}</h3>
+  <p>{{ explanation }}</p>
+  {% if action_href and action_label %}
+  <a href="{{ action_href }}" class="btn btn-primary">{{ action_label }}</a>
+  {% endif %}
+</div>
+{%- endmacro %}

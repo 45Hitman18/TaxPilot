@@ -1,0 +1,120 @@
+:root {
+  /* Newspaper & Government Gazette Neutrals */
+  --bg: #f4efe4;
+  --surface: #fbf8f1;
+  --surface-muted: #ebe4d5;
+  --surface-hover: #f0eadc;
+  --sidebar-bg: #152232;
+  --sidebar-surface: #1e3046;
+  --sidebar-text: #f5f1e6;
+  --sidebar-muted: #b6c0cc;
+  --border: #cfc6b4;
+  --border-strong: #8c826e;
+  --ink: #1a1815;
+  --text: #1a1815;
+  --text-muted: #4a453c;
+  --text-subtle: #666055;
+
+  /* Official Government Navy-Blue Accent */
+  --accent: #1b365d;
+  --accent-hover: #122643;
+  --accent-soft: #e6ecf5;
+  --accent-text: #fbf8f1;
+
+  /* Semantic Stamp Palette */
+  --success-bg: #e7f2eb;
+  --success-border: #1e5c3a;
+  --success-text: #16482c;
+  --warning-bg: #f9f0d9;
+  --warning-border: #8a5a00;
+  --warning-text: #6e4600;
+  --error-bg: #f7e6e6;
+  --error-border: #8b1e1e;
+  --error-text: #731616;
+  --info-bg: #e6ecf5;
+  --info-border: #1b365d;
+  --info-text: #142a4a;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Crisp Broadsheet Corners */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-pill: 2px;
+
+  /* Minimal Ink Elevation */
+  --shadow-sm: 0 1px 0 rgba(26, 24, 21, 0.12);
+  --shadow-md: 0 3px 0 rgba(26, 24, 21, 0.16);
+
+  /* Typography: Editorial Serif + Official Sans + Tabular Mono */
+  --font-serif: Georgia, "Times New Roman", Times, serif;
+  --font-sans: ui-sans-serif, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-dropdown: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141310;
+    --surface: #1c1a16;
+    --surface-muted: #26231d;
+    --surface-hover: #2d2922;
+    --sidebar-bg: #0c141f;
+    --sidebar-surface: #162336;
+    --sidebar-text: #efeae0;
+    --sidebar-muted: #a6b0bd;
+    --border: #3a352c;
+    --border-strong: #61594b;
+    --ink: #efeae0;
+    --text: #efeae0;
+    --text-muted: #cfc8b8;
+    --text-subtle: #a8a08f;
+
+    --accent: #4c78b8;
+    --accent-hover: #648ec9;
+    --accent-soft: #1b2a40;
+    --accent-text: #ffffff;
+
+    --success-bg: #102a1b;
+    --success-border: #3b8d5e;
+    --success-text: #9ae0b6;
+    --warning-bg: #2e2208;
+    --warning-border: #c68b18;
+    --warning-text: #f8d889;
+    --error-bg: #321212;
+    --error-border: #c54b4b;
+    --error-text: #f7b2b2;
+    --info-bg: #14243b;
+    --info-border: #4c78b8;
+    --info-text: #bfd6f6;
+
+    --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 3px 0 rgba(0, 0, 0, 0.6);
+  }
+}

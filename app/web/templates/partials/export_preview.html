@@ -1,0 +1,9 @@
+{% if error_message %}
+<div class="alert alert-error">{{ error_message }}</div>
+{% elif preview %}
+<div class="export-preview-box">
+  <strong>Preview ({{ preview.period_label }}):</strong>
+  <span>{{ preview.invoice_count }} approved invoice(s)</span> ·
+  <span>Total Value: <strong class="mono">&#8377;{{ "%.2f"|format(preview.total_amount) }}</strong></span>
+</div>
+{% endif %}

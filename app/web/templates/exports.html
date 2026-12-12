@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, empty_state %}
+{% block title %}{{ current_client.name }} — Exports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Exports</h1>
+    <div class="subtitle">
+      Buyer GSTIN: <span class="mono">{{ current_client.gstin }}</span> · Only approved invoices are included
+    </div>
+  </div>
+  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+</div>
+
+<div class="form-grid">
+  <section class="card">
+    <h2>CSV Export</h2>
+    <p class="subtitle">UTF-8 with BOM for Excel, formula-injection protected, plain 2-decimal amounts.</p>
+    <form method="post" action="/clients/{{ current_client.id }}/exports" data-allow-multi-submit>
+      <div class="field-group">
+        <label for="csv-variant">Format</label>
+        <select id="csv-variant" name="kind">
+          <option value="csv_invoices">Invoices (one row per invoice)</option>
+          <option value="csv_line_items">Line Items (one row per line)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="csv-month">Month (optional)</label>
+        <input id="csv-month" type="month" name="month">
+      </div>
+      <p class="subtitle">
+        Preview: <strong>{{ preview.invoice_count }} approved invoice(s)</strong>,
+        <strong class="mono">{{ preview.total_amount|inr }}</strong>
+      </p>
+      <button type="submit" class="btn">{{ icon('exports', 15) }} Download CSV</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Tally XML</h2>
+    <p class="subtitle">Party ledger masters and balanced purchase vouchers validated against XSD.</p>
+    <form method="post" action="/clients/{{ current_client.id }}/exports" data-allow-multi-submit>
+      <input type="hidden" name="kind" value="tally_xml">
+      <div class="field-group">
+        <label for="tally-month">Month (optional)</label>
+        <input id="tally-month" type="month" name="month">
+      </div>
+      <p class="subtitle">
+        Passes the schema check for the structure this app generates. Test-import into a Tally company before production use.
+      </p>
+      <button type="submit" class="btn">{{ icon('exports', 15) }} Download Tally XML</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Monthly Purchase Register</h2>
+    <p class="subtitle">Reconciled register with tax-type, GST-rate, and top-supplier summaries.</p>
+    <div class="upload-actions">
+      <a href="/clients/{{ current_client.id }}/register" class="btn">Open Register</a>
+      <a href="/clients/{{ current_client.id }}/register/csv" class="btn btn-secondary">Download CSV</a>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Export History</h2>
+  {% if exports %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Kind</th>
+          <th>Period</th>
+          <th class="num">Invoices</th>
+          <th class="num">Total</th>
+          <th>File</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in exports %}
+        <tr>
+          <td class="mono">{{ exp.created_at|datetime_detail }}</td>
+          <td>{{ exp.kind.value }}</td>
+          <td>{{ exp.period_label or "—" }}</td>
+          <td class="num">{{ exp.invoice_count }}</td>
+          <td class="num">{{ exp.total_amount|inr }}</td>
+          <td class="mono">{{ exp.file_name }}</td>
+          <td><a href="/exports/{{ exp.id }}/download" class="btn btn-secondary btn-sm">Download</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('exports', 'No exports yet', 'Generate a CSV, Tally XML, or Purchase Register export above.') }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -9,7 +9,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, sessionmaker
 
 from app.db import SessionLocal, get_db
-from app.models import Client, ClientMember, Document, Invoice, User, UserRole
+from app.models import (
+    Client,
+    ClientMember,
+    ClientSettings,
+    Document,
+    Export,
+    Invoice,
+    User,
+    UserRole,
+)
 
 
 def get_session_factory(request: Request) -> sessionmaker[Session]:
@@ -71,11 +80,8 @@ def require_client_access(db: Session, user: User, client_id: int) -> Client:
         membership = db.get(ClientMember, (user.id, client_id))
         if membership is None:
             raise HTTPException(
-                status_code=403,
-                detail=(
-                    f"Access denied for client_id={client_id}: "
-                    f"user '{user.email}' is not assigned to this client."
-                ),
+                status_code=404,
+                detail=f"Client not found: expected an accessible client id, got {client_id}.",
             )
     return client
 
@@ -123,3 +129,47 @@ def get_scoped_invoice(db: Session, user: User, invoice_id: int) -> Invoice:
         )
     require_client_access(db, user, invoice.client_id)
     return invoice
+
+
+def get_scoped_client_settings(db: Session, user: User, client_id: int) -> ClientSettings:
+    """Return the ClientSettings row for an authorized client, creating defaults if missing."""
+    client = require_client_access(db, user, client_id)
+    settings_row = db.scalar(
+        select(ClientSettings).where(ClientSettings.client_id == client.id)
+    )
+    if settings_row is None:
+        settings_row = ClientSettings(
+            client_id=client.id,
+            tally_company_name=client.name,
+        )
+        db.add(settings_row)
+        db.flush()
+    return settings_row
+
+
+def list_client_exports(db: Session, user: User, client_id: int) -> list[Export]:
+    """Return recorded exports for an authorized client, newest first."""
+    require_client_access(db, user, client_id)
+    return list(
+        db.scalars(
+            select(Export)
+            .where(Export.client_id == client_id)
+            .order_by(Export.created_at.desc(), Export.id.desc())
+        )
+    )
+
+
+def get_scoped_export(db: Session, user: User, export_id: int) -> Export:
+    """Fetch an Export record and enforce membership access to its owning client."""
+    export_row = db.scalar(
+        select(Export)
+        .options(joinedload(Export.client))
+        .where(Export.id == export_id)
+    )
+    if export_row is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Export not found: expected an existing export id, got {export_id}.",
+        )
+    require_client_access(db, user, export_row.client_id)
+    return export_row

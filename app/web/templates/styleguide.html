@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, status_badge, severity_badge, empty_state %}
+{% block title %}UI Styleguide — TaxPilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Design System Styleguide</h1>
+    <div class="subtitle">Tokens, badges, buttons, alerts, forms, and table components.</div>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Buttons &amp; Badges</h2>
+  <div class="upload-actions">
+    <button type="button" class="btn">Primary</button>
+    <button type="button" class="btn btn-secondary">Secondary</button>
+    <button type="button" class="btn btn-danger">Danger</button>
+    <button type="button" class="btn btn-ghost">Ghost</button>
+    <button type="button" class="btn" disabled>Disabled</button>
+  </div>
+  <div class="meta-pills">
+    {{ status_badge('approved') }}
+    {{ status_badge('needs_review') }}
+    {{ status_badge('extracted') }}
+    {{ status_badge('rejected') }}
+    {{ status_badge('failed') }}
+    {{ severity_badge('error') }}
+    {{ severity_badge('warning') }}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Alerts &amp; Empty State</h2>
+  <div class="alert alert-success">Success alert example.</div>
+  <div class="alert alert-warning">Warning alert example.</div>
+  <div class="alert alert-error">Error alert example.</div>
+  <div class="alert alert-info">Info alert example.</div>
+  {{ empty_state('inbox', 'No items', 'This is the reusable empty state component.', '/clients', 'Go to Clients') }}
+</section>
+{% endblock %}

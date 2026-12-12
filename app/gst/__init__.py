@@ -16,6 +16,7 @@ from app.gst.money import (
     MAX_ROUND_OFF,
     calculate_round_off,
     is_valid_round_off,
+    parse_amount_in_words,
     round_to_nearest_rupee,
     to_money,
 )
@@ -57,6 +58,7 @@ __all__ = [
     "is_valid_gstin",
     "is_valid_round_off",
     "is_valid_state_code",
+    "parse_amount_in_words",
     "resolve_state_code",
     "round_to_nearest_rupee",
     "state_code_of",

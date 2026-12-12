@@ -23,7 +23,12 @@ from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.enums import ExtractionMethod, ExtractorProvider, ValidationSeverity
+from app.models.enums import (
+    ExtractionMethod,
+    ExtractorProvider,
+    InvoiceStatus,
+    ValidationSeverity,
+)
 
 if TYPE_CHECKING:
     from app.models.document import Document
@@ -74,40 +79,33 @@ class Invoice(Base):
     place_of_supply_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     reverse_charge: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    taxable_value: Mapped[Decimal] = mapped_column(
+    taxable_value: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
-    cgst: Mapped[Decimal] = mapped_column(
+    cgst: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
-    sgst: Mapped[Decimal] = mapped_column(
+    sgst: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
-    igst: Mapped[Decimal] = mapped_column(
+    igst: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
-    cess: Mapped[Decimal] = mapped_column(
+    cess: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
-    round_off: Mapped[Decimal] = mapped_column(
+    round_off: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
-    total_amount: Mapped[Decimal] = mapped_column(
+    total_amount: Mapped[Decimal | None] = mapped_column(
         Numeric(14, 2),
-        default=Decimal("0.00"),
-        nullable=False,
+        nullable=True,
     )
 
     extraction_method: Mapped[ExtractionMethod] = mapped_column(
@@ -131,7 +129,36 @@ class Invoice(Base):
         nullable=False,
     )
     field_confidence: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    ocr_confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     raw_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[InvoiceStatus] = mapped_column(
+        SAEnum(
+            InvoiceStatus,
+            values_callable=lambda obj: [item.value for item in obj],
+            native_enum=False,
+            length=16,
+            validate_strings=True,
+        ),
+        default=InvoiceStatus.EXTRACTED,
+        server_default=InvoiceStatus.EXTRACTED.value,
+        index=True,
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default="1",
+        nullable=False,
+    )
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rejected_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    exported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    edited_fields: Mapped[list[str]] = mapped_column(
+        JSON,
+        default=list,
+        nullable=False,
+    )
     approved_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,

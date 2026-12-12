@@ -1,17 +1,18 @@
 """Web routes for client invoice inbox, HTMX polling, and multi-file upload."""
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.exports.csv_export import preview_csv_export
 from app.models import Document, DocumentStatus, User
 from app.services import UploadFileResult, ingest_uploads_per_file
 from app.web.auth import (
     get_accessible_clients,
     get_current_user,
-    get_session_factory,
     list_client_documents,
+    list_client_exports,
     require_client_access,
 )
 
@@ -31,12 +32,26 @@ def _build_inbox_context(
     client = require_client_access(db, user, client_id)
     clients = get_accessible_clients(db, user)
     documents: list[Document] = list_client_documents(db, client.id)
+    exports = list_client_exports(db, user, client.id)
+    export_preview = preview_csv_export(db, user, client.id)
     any_processing = any(doc.status in _PROCESSING_STATUSES for doc in documents)
+    status_counts = {
+        "total": len(documents),
+        "processing": sum(1 for d in documents if d.status in _PROCESSING_STATUSES),
+        "extracted": sum(1 for d in documents if d.status == DocumentStatus.EXTRACTED),
+        "needs_review": sum(1 for d in documents if d.status == DocumentStatus.NEEDS_REVIEW),
+        "approved": sum(1 for d in documents if d.status == DocumentStatus.APPROVED),
+        "rejected": sum(1 for d in documents if d.status == DocumentStatus.REJECTED),
+        "failed": sum(1 for d in documents if d.status == DocumentStatus.FAILED),
+    }
     return {
         "user": user,
         "clients": clients,
         "current_client": client,
         "documents": documents,
+        "exports": exports,
+        "preview": export_preview,
+        "status_counts": status_counts,
         "any_processing": any_processing,
         "active_nav": "inbox",
         "upload_results": upload_results or [],
@@ -77,14 +92,12 @@ def client_inbox_rows(
 async def upload_invoices(
     request: Request,
     client_id: int,
-    background_tasks: BackgroundTasks,
     files: list[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     """Accept multi-file uploads for a client and return per-file acceptance/rejection."""
     client = require_client_access(db, user, client_id)
-    session_factory = get_session_factory(request)
     settings = getattr(request.app.state, "settings", None)
 
     results = await ingest_uploads_per_file(
@@ -92,10 +105,13 @@ async def upload_invoices(
         client_id=client.id,
         user_id=user.id,
         files=files,
-        background_tasks=background_tasks,
         settings=settings,
-        session_factory=session_factory,
     )
+
+    if any(r.accepted for r in results):
+        worker = getattr(request.app.state, "worker", None)
+        if worker is not None:
+            worker.notify()
 
     accept_header = request.headers.get("accept", "").lower()
     is_htmx = request.headers.get("hx-request", "").lower() == "true"

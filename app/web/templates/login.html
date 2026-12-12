@@ -1,0 +1,55 @@
+{% from "macros/ui.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — GST Invoice Inbox</title>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <link rel="stylesheet" href="/static/css/pages.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="card login-card">
+      <h1>{{ icon('inbox', 22) }} GST Invoice Inbox</h1>
+      {% if error %}
+      <div class="alert alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="/login" class="field-group">
+        <div class="field-group">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" name="email" autocomplete="username" required>
+        </div>
+        <div class="field-group">
+          <label for="login-password">Password</label>
+          <div class="inline-edit-form">
+            <input id="login-password" type="password" name="password" autocomplete="current-password" required>
+            <button type="button" id="toggle-pw-btn" class="btn btn-secondary btn-sm" aria-label="Show password">
+              {{ icon('eye', 15) }}
+            </button>
+          </div>
+        </div>
+        <div class="upload-actions">
+          <button type="submit" class="btn">Sign in</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script>
+    (function () {
+      const btn = document.getElementById("toggle-pw-btn");
+      const input = document.getElementById("login-password");
+      if (btn && input) {
+        btn.addEventListener("click", function () {
+          const isPw = input.type === "password";
+          input.type = isPw ? "text" : "password";
+          btn.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

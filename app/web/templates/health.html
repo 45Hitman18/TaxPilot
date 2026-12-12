@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon %}
+{% block title %}System Health — TaxPilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>System Health</h1>
+    <div class="subtitle">Checked at {{ checked_at|datetime_detail }}</div>
+  </div>
+  <a href="/health" class="btn btn-secondary">View JSON</a>
+</div>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in checks %}
+        <tr>
+          <td><strong>{{ c.name }}</strong></td>
+          <td>
+            <span class="badge badge-{{ c.status }}">
+              {% if c.status == 'ok' %}{{ icon('check-circle', 13) }} OK
+              {% elif c.status == 'warning' %}{{ icon('alert-triangle', 13) }} Warning
+              {% else %}{{ icon('alert-circle', 13) }} Error{% endif %}
+            </span>
+          </td>
+          <td>{{ c.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

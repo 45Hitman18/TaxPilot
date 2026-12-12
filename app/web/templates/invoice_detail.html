@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros/ui.html" import icon, status_badge, severity_badge %}
 {% block title %}Invoice {{ invoice.invoice_number or invoice.id }} — GST Invoice Inbox{% endblock %}
 
 {% block content %}
@@ -9,17 +10,34 @@
       Client: <strong>{{ current_client.name }}</strong> (<span class="mono">{{ current_client.gstin }}</span>) · File: <span class="mono">{{ document.original_filename }}</span>
     </div>
   </div>
-  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">&larr; Back to Inbox</a>
+  <div class="header-actions">
+    <a href="/invoices/{{ invoice.id }}/next" class="btn btn-secondary">Next in Queue &rarr;</a>
+    <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">&larr; Back to Inbox</a>
+  </div>
 </div>
 
+{% if flash_msg %}
+<div class="alert alert-success">{{ flash_msg }}</div>
+{% endif %}
+{% if error_msg %}
+<div class="alert alert-error">{{ error_msg }}</div>
+{% endif %}
+
 <div class="split-detail">
-  <section class="card">
+  <section class="card preview-pane">
     <h2>Document Preview</h2>
     {% if preview_urls %}
+    <div class="preview-toolbar">
+      <button type="button" class="btn btn-secondary btn-sm" data-zoom="fit">Fit width</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-zoom="in">{{ icon('zoom-in', 14) }} Zoom +</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-zoom="out">{{ icon('zoom-out', 14) }} Zoom -</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-zoom="150">150%</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-rotate>{{ icon('rotate-cw', 14) }} Rotate</button>
+    </div>
     <div class="preview-stack">
       {% for url in preview_urls %}
       <div class="preview-frame">
-        <img src="{{ url }}" alt="Invoice page {{ loop.index }}" loading="lazy">
+        <img src="{{ url }}" alt="Invoice page {{ loop.index }}" loading="lazy" data-viewer-img>
         <div class="preview-caption">
           {% if is_pdf %}Page {{ loop.index }} of {{ preview_urls|length }}{% else %}Image preview{% endif %}
         </div>
@@ -36,13 +54,62 @@
 
   <div>
     <section class="card">
-      <h2>Extracted Invoice Fields (Read-Only)</h2>
+      <h2>Review &amp; Extracted Fields</h2>
       <div class="meta-pills">
-        <span class="meta-pill">Status: <span class="badge badge-{{ document.status.value }}">{{ document.status.value }}</span></span>
+        <span class="meta-pill">Status: <span class="badge badge-{{ invoice.status.value }}">{{ invoice.status.value }}</span></span>
+        <span class="meta-pill">Version: <strong class="mono">v{{ invoice.version }}</strong></span>
         <span class="meta-pill">Method: <strong>{{ invoice.extraction_method.value }}</strong></span>
         <span class="meta-pill">Extractor: <strong>{{ invoice.extractor.value }}</strong></span>
+        {% if invoice.ocr_confidence is not none %}
+        <span class="meta-pill">OCR Confidence: <strong class="mono">{{ invoice.ocr_confidence }}%</strong></span>
+        {% endif %}
         <span class="meta-pill">FY: <strong>{{ invoice.financial_year.label if invoice.financial_year else "Unassigned" }}</strong></span>
       </div>
+
+      {% if is_locked %}
+      <div class="alert alert-info">
+        This invoice is <strong>approved and locked</strong>. Reopen it below before editing fields.
+      </div>
+      {% endif %}
+
+      <div class="review-actions">
+        {% if not is_locked and invoice.status.value != 'rejected' %}
+        <form method="post" action="/invoices/{{ invoice.id }}/approve" class="inline-action-form">
+          <input type="hidden" name="version" value="{{ invoice.version }}">
+          {% if error_count > 0 %}
+          <input type="text" name="override_reason" placeholder="Override reason (min 10 chars required)" minlength="10" required>
+          <button type="submit" class="btn">Approve with Override ({{ error_count }} error{{ 's' if error_count != 1 else '' }})</button>
+          {% else %}
+          <button type="submit" class="btn">Approve Invoice</button>
+          {% endif %}
+        </form>
+        <form method="post" action="/invoices/{{ invoice.id }}/reject" class="inline-action-form">
+          <input type="hidden" name="version" value="{{ invoice.version }}">
+          <input type="text" name="reason" placeholder="Rejection reason (required)" required>
+          <button type="submit" class="btn btn-secondary">Reject</button>
+        </form>
+        {% else %}
+        <form method="post" action="/invoices/{{ invoice.id }}/reopen" class="inline-action-form">
+          <input type="hidden" name="version" value="{{ invoice.version }}">
+          <input type="text" name="reason" placeholder="Reason to reopen (required)" required>
+          <button type="submit" class="btn">Reopen for Review</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if validation_results %}
+      <div class="validation-list">
+        <h3>Validation Findings ({{ error_count }} error(s), {{ warning_count }} warning(s))</h3>
+        {% for vr in validation_results %}
+        <div class="alert {% if vr.severity.value == 'error' %}alert-error{% else %}alert-info{% endif %}">
+          <strong>[{{ vr.severity.value|upper }}] {{ vr.rule_code }}</strong> ({{ vr.field }}): {{ vr.message }}
+          {% if vr.expected or vr.actual %}
+          <div class="subtitle mono">Expected: {{ vr.expected or "—" }} | Actual: {{ vr.actual or "—" }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
 
       {% if low_fields %}
       <div class="alert alert-info">
@@ -52,34 +119,51 @@
 
       <div class="fields-grid">
         {% set header_items = [
-          ("supplier_name", "Supplier Name", invoice.supplier_name or "—"),
-          ("supplier_gstin", "Supplier GSTIN", invoice.supplier_gstin or "—"),
-          ("supplier_state_code", "Supplier State Code", invoice.supplier_state_code or "—"),
-          ("buyer_name", "Buyer Name", invoice.buyer_name or "—"),
-          ("buyer_gstin", "Buyer GSTIN", invoice.buyer_gstin or "—"),
-          ("invoice_number", "Invoice Number", invoice.invoice_number or "—"),
-          ("invoice_date", "Invoice Date", invoice.invoice_date.isoformat() if invoice.invoice_date else "—"),
-          ("place_of_supply_code", "Place of Supply", (pos_name ~ " (" ~ invoice.place_of_supply_code ~ ")") if invoice.place_of_supply_code and pos_name else (invoice.place_of_supply_code or "—")),
-          ("reverse_charge", "Reverse Charge", "Yes" if invoice.reverse_charge else "No"),
-          ("taxable_value", "Taxable Value (INR)", invoice.taxable_value),
-          ("cgst", "CGST (INR)", invoice.cgst),
-          ("sgst", "SGST (INR)", invoice.sgst),
-          ("igst", "IGST (INR)", invoice.igst),
-          ("cess", "Cess (INR)", invoice.cess),
-          ("round_off", "Round Off (INR)", invoice.round_off),
-          ("total_amount", "Grand Total (INR)", invoice.total_amount)
+          ("supplier_name", "Supplier Name", invoice.supplier_name or ""),
+          ("supplier_gstin", "Supplier GSTIN", invoice.supplier_gstin or ""),
+          ("supplier_state_code", "Supplier State Code", invoice.supplier_state_code or ""),
+          ("buyer_name", "Buyer Name", invoice.buyer_name or ""),
+          ("buyer_gstin", "Buyer GSTIN", invoice.buyer_gstin or ""),
+          ("invoice_number", "Invoice Number", invoice.invoice_number or ""),
+          ("invoice_date", "Invoice Date", invoice.invoice_date.isoformat() if invoice.invoice_date else ""),
+          ("place_of_supply_code", "Place of Supply Code", invoice.place_of_supply_code or ""),
+          ("reverse_charge", "Reverse Charge", "true" if invoice.reverse_charge else "false"),
+          ("taxable_value", "Taxable Value (INR)", invoice.taxable_value if invoice.taxable_value is not none else ""),
+          ("cgst", "CGST (INR)", invoice.cgst if invoice.cgst is not none else ""),
+          ("sgst", "SGST (INR)", invoice.sgst if invoice.sgst is not none else ""),
+          ("igst", "IGST (INR)", invoice.igst if invoice.igst is not none else ""),
+          ("cess", "Cess (INR)", invoice.cess if invoice.cess is not none else ""),
+          ("round_off", "Round Off (INR)", invoice.round_off if invoice.round_off is not none else ""),
+          ("total_amount", "Grand Total (INR)", invoice.total_amount if invoice.total_amount is not none else "")
         ] %}
         {% for key, label, val in header_items %}
         <div class="field-box {% if key in low_fields %}low-confidence{% endif %}">
           <div class="field-label">
             <span>{{ label }}</span>
-            {% if key in low_fields %}
+            {% if key in invoice.edited_fields %}
+            <span class="conf-pill">edited</span>
+            {% elif key in low_fields %}
             <span class="conf-pill">conf {{ low_fields[key] }}</span>
             {% endif %}
           </div>
-          <div class="field-value {% if 'gstin' in key or 'value' in key or key in ('cgst', 'sgst', 'igst', 'cess', 'round_off', 'total_amount', 'invoice_number') %}mono{% endif %}">
-            {{ val }}
+          {% if not is_locked %}
+          <form method="post" action="/invoices/{{ invoice.id }}/fields" class="inline-edit-form">
+            <input type="hidden" name="field" value="{{ key }}">
+            <input type="hidden" name="version" value="{{ invoice.version }}">
+            <input type="text" name="value" value="{{ val }}" class="mono" aria-label="{{ label }}">
+            <button type="submit" class="btn btn-secondary">Save</button>
+          </form>
+          {% else %}
+          <div class="field-value mono">{{ val if val != "" else "—" }}</div>
+          {% endif %}
+          {% if ocr_corrections and key in ocr_corrections %}
+          <div class="subtitle mono">OCR corrected from: {{ ocr_corrections[key] }}</div>
+          {% endif %}
+          {% if hybrid_disagreements and key in hybrid_disagreements %}
+          <div class="subtitle mono">
+            LLM: {{ hybrid_disagreements[key][0] or "—" }} | Rule: {{ hybrid_disagreements[key][1] or "—" }}
           </div>
+          {% endif %}
         </div>
         {% endfor %}
       </div>

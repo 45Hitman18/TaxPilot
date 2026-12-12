@@ -43,6 +43,7 @@ class ExtractorProvider(StrEnum):
     GEMINI = "gemini"
     OPENAI = "openai"
     OLLAMA = "ollama"
+    HYBRID = "hybrid"
 
 
 class ValidationSeverity(StrEnum):
@@ -62,3 +63,21 @@ class AuditAction(StrEnum):
     EXPORT = "export"
     UPLOAD = "upload"
     LOGIN = "login"
+
+
+class InvoiceStatus(StrEnum):
+    """Review lifecycle state of an extracted invoice, synced with DocumentStatus."""
+
+    EXTRACTED = "extracted"
+    NEEDS_REVIEW = "needs_review"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class ExportKind(StrEnum):
+    """Supported export output formats generated for approved invoices."""
+
+    CSV = "csv"
+    TALLY_XML = "tally_xml"
+    REGISTER_CSV = "register_csv"
+    REGISTER_HTML = "register_html"

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon %}
+{% block title %}{{ status_code }} — {{ title }}{% endblock %}
+
+{% block content %}
+<section class="card empty-state">
+  <div class="empty-state-icon">{{ icon('alert-circle', 32) }}</div>
+  <h1>{{ status_code }} — {{ title }}</h1>
+  <p>{{ detail }}</p>
+  <a href="/clients" class="btn">Back to Dashboard</a>
+</section>
+{% endblock %}

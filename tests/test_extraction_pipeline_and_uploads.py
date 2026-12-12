@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from fastapi import BackgroundTasks, UploadFile
+from fastapi import UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -21,6 +21,7 @@ from app.extraction import (
     LLMExtractor,
     extract_pdf_text,
     normalize_invoice_number,
+    process_document,
 )
 from app.models import (
     AuditAction,
@@ -88,7 +89,10 @@ def test_pdf_text_detects_text_vs_scanned_pdf() -> None:
     assert res_scan.page_count == 1
 
 
-def test_llm_extractor_retries_once_then_succeeds_without_logging_secret(caplog) -> None:
+def test_llm_extractor_retries_once_then_succeeds_without_logging_secret(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """Verify LLMExtractor retries once on invalid JSON/schema and never logs API key."""
     secret_token = "sk-super-secret-do-not-log-12345"
     attempts = 0
@@ -131,6 +135,7 @@ def test_llm_extractor_retries_once_then_succeeds_without_logging_secret(caplog)
         LLM_PROVIDER="openai",
         LLM_API_KEY=secret_token,
         LLM_MODEL="gpt-4o-mini",
+        LLM_CACHE_DIR=tmp_path / "cache",
     )
     with caplog.at_level(logging.DEBUG):
         with httpx.Client(transport=transport) as client:
@@ -143,7 +148,10 @@ def test_llm_extractor_retries_once_then_succeeds_without_logging_secret(caplog)
     assert secret_token not in caplog.text
 
 
-def test_llm_extractor_falls_back_to_rule_after_two_failures(caplog) -> None:
+def test_llm_extractor_falls_back_to_rule_after_two_failures(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """Verify LLMExtractor falls back to RuleExtractor after two invalid responses."""
     secret_token = "AIzaSy-secret-gemini-999"
     attempts = 0
@@ -164,7 +172,12 @@ def test_llm_extractor_falls_back_to_rule_after_two_failures(caplog) -> None:
         "Buyer (Billed To):\nNavrang Textiles\nBuyer GSTIN: 24AABCT1234F1ZW\n"
         "Taxable Total: INR 500.00\nIGST: INR 90.00\nGrand Total: INR 590.00\n"
     )
-    settings = Settings(_env_file=None, LLM_PROVIDER="gemini", LLM_API_KEY=secret_token)
+    settings = Settings(
+        _env_file=None,
+        LLM_PROVIDER="gemini",
+        LLM_API_KEY=secret_token,
+        LLM_CACHE_DIR=tmp_path / "cache",
+    )
     with caplog.at_level(logging.INFO):
         with httpx.Client(transport=httpx.MockTransport(_handler)) as client:
             extractor = LLMExtractor(settings=settings, http_client=client)
@@ -183,6 +196,7 @@ def test_llm_extractor_falls_back_to_rule_after_two_failures(caplog) -> None:
 @pytest.mark.anyio
 async def test_upload_validation_storage_and_pipeline_execution(
     isolated_db: tuple[sessionmaker[Session], Settings],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Verify upload magic-byte/size checks, SHA256 storage, and process_document DB mapping."""
     SessionFactory, settings = isolated_db
@@ -219,7 +233,6 @@ async def test_upload_validation_storage_and_pipeline_execution(
                 user_id=None,
                 files=[fake_pdf],
                 settings=settings,
-                session_factory=SessionFactory,
             )
 
     # 2. Oversized file rejected
@@ -235,12 +248,10 @@ async def test_upload_validation_storage_and_pipeline_execution(
                 user_id=None,
                 files=[oversized],
                 settings=settings,
-                session_factory=SessionFactory,
             )
         assert exc_info.value.status_code == 413
 
     # 3. Valid multi-file upload (1 text PDF + 1 scanned PDF)
-    bg_tasks = BackgroundTasks()
     with SessionFactory() as db:
         up1 = UploadFile(
             filename="../dir/invoice_alpha.pdf",
@@ -252,23 +263,32 @@ async def test_upload_validation_storage_and_pipeline_execution(
             client_id=client_id,
             user_id=None,
             files=[up1, up2],
-            background_tasks=bg_tasks,
             settings=settings,
-            session_factory=SessionFactory,
         )
 
     assert len(docs) == 2
-    assert len(bg_tasks.tasks) == 2
     for doc in docs:
+        assert doc.status == DocumentStatus.UPLOADED
         stored = Path(doc.stored_path)
         assert stored.exists()
         assert stored.name == f"{doc.sha256}.pdf"
         assert stored.parent == settings.STORAGE_DIR / str(client_id)
         assert "invoice_alpha" not in str(stored)
 
-    # Run queued background tasks synchronously in test
-    for task in bg_tasks.tasks:
-        task.func(*task.args, **task.kwargs)
+    # Process queued documents; force missing Tesseract for deterministic scan check
+    monkeypatch.setattr("pytesseract.pytesseract.tesseract_cmd", "tesseract")
+    missing_tess_settings = Settings(
+        _env_file=None,
+        DATABASE_URL=settings.DATABASE_URL,
+        STORAGE_DIR=settings.STORAGE_DIR,
+        TESSERACT_CMD="Z:/nonexistent/tesseract.exe",
+    )
+    for doc in docs:
+        process_document(
+            doc.id,
+            session_factory=SessionFactory,
+            settings=missing_tess_settings,
+        )
 
     with SessionFactory() as db:
         doc_text = db.get(Document, docs[0].id)
@@ -285,10 +305,10 @@ async def test_upload_validation_storage_and_pipeline_execution(
         assert inv.total_amount == Decimal(str(gt["total_amount"]))
         assert len(inv.lines) == len(gt["lines"])  # type: ignore[arg-type]
 
-        # Scanned PDF without OCR handler fails cleanly with explicit message
+        # Scanned PDF when Tesseract is missing fails cleanly without crashing worker
         assert doc_scan is not None and doc_scan.status == DocumentStatus.FAILED
         assert doc_scan.error_message is not None
-        assert "no embedded text layer" in doc_scan.error_message.lower()
+        assert "tesseract ocr is not installed" in doc_scan.error_message.lower()
 
         audit_actions = db.scalars(
             select(AuditLog.action).where(AuditLog.client_id == client_id)

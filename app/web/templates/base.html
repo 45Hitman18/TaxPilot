@@ -55,7 +55,7 @@
         <nav class="sidebar-nav" aria-label="Primary navigation">
           {% if current_client %}
           <a class="sidebar-link {% if active_nav == 'dashboard' %}active{% endif %}"
-             href="/clients/{{ current_client.id }}/inbox"
+             href="/clients/{{ current_client.id }}/dashboard"
              {% if active_nav == 'dashboard' %}aria-current="page"{% endif %}>
             {{ icon('dashboard', 16) }}
             <span class="sidebar-label">Dashboard</span>

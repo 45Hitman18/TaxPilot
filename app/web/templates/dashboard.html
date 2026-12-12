@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, status_badge, empty_state %}
+{% block title %}{{ current_client.name }} — Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Dashboard</h1>
+    <div class="subtitle">
+      Buyer GSTIN <span class="mono">{{ current_client.gstin }}</span> · State {{ current_client.state_code }} · FY 2026-27
+    </div>
+  </div>
+  <div class="header-actions">
+    <a href="/clients/{{ current_client.id }}/inbox" class="btn">Upload &amp; Inbox</a>
+    <a href="/clients/{{ current_client.id }}/review" class="btn btn-secondary">Start Review</a>
+    <a href="/clients/{{ current_client.id }}/exports" class="btn btn-secondary">Exports</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="section-header">
+    <h2>About GST Invoice Inbox</h2>
+    <span class="label-caps">CA Firm Purchase Workflow</span>
+  </div>
+  <p>
+    TaxPilot is a multi-client GST purchase-invoice inbox built for CA firms. Upload text PDFs,
+    scanned PDFs, or invoice photos; extract fields offline or via LLM; validate against 27 GST
+    compliance and duplicate rules; review side-by-side with full audit logging; and export
+    approved vouchers to CSV, Tally XML, and Monthly Purchase Registers.
+  </p>
+  <div class="stat-grid">
+    <a class="stat-card" href="/clients/{{ current_client.id }}/inbox">
+      <div class="stat-card-value">{{ status_counts.total }}</div>
+      <div class="stat-card-label">Total</div>
+    </a>
+    <a class="stat-card" href="/clients/{{ current_client.id }}/inbox?status=processing">
+      <div class="stat-card-value">{{ status_counts.processing }}</div>
+      <div class="stat-card-label">Processing</div>
+    </a>
+    <a class="stat-card stat-card-approved" href="/clients/{{ current_client.id }}/inbox?status=extracted">
+      <div class="stat-card-value">{{ status_counts.extracted }}</div>
+      <div class="stat-card-label">Ready to approve</div>
+    </a>
+    <a class="stat-card stat-card-review" href="/clients/{{ current_client.id }}/inbox?status=needs_review">
+      <div class="stat-card-value">{{ status_counts.needs_review }}</div>
+      <div class="stat-card-label">Needs review</div>
+    </a>
+    <a class="stat-card stat-card-approved" href="/clients/{{ current_client.id }}/inbox?status=approved">
+      <div class="stat-card-value">{{ status_counts.approved }}</div>
+      <div class="stat-card-label">Approved</div>
+    </a>
+    <a class="stat-card stat-card-failed" href="/clients/{{ current_client.id }}/inbox?status=failed">
+      <div class="stat-card-value">{{ status_counts.failed }}</div>
+      <div class="stat-card-label">Failed</div>
+    </a>
+  </div>
+</section>
+
+<div class="form-grid">
+  <section class="card">
+    <div class="section-header">
+      <h2>Approved Totals</h2>
+      <a href="/clients/{{ current_client.id }}/register" class="btn btn-ghost btn-sm">Open Register &rarr;</a>
+    </div>
+    <div class="stat-card-value marigold-highlight">{{ approved_total|inr }}</div>
+    <p class="subtitle">{{ approved_count }} approved purchase invoice(s) ready for export.</p>
+    <div class="meta-pills">
+      <span class="meta-pill">DB: {{ "OK" if db_ok else "Error" }}</span>
+      <span class="meta-pill">Worker: {{ "Running" if worker_ok else "Idle" }}</span>
+      <span class="meta-pill">Extractor: {{ llm_provider }}</span>
+      <a href="/health/ui" class="meta-pill">System Health &rarr;</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <h2>Invoices by Month (FY 2026-27)</h2>
+    </div>
+    <svg viewBox="0 0 360 110" width="100%" height="110" role="img" aria-label="Monthly invoice counts bar chart">
+      <line x1="0" y1="90" x2="360" y2="90" stroke="#E4E2DA" stroke-dasharray="2 2"/>
+      {% for bar in monthly_bars %}
+      {% set x = loop.index0 * 30 + 6 %}
+      {% set y = 90 - bar.height %}
+      <rect x="{{ x }}" y="{{ y }}" width="18" height="{{ bar.height }}"
+            fill="{{ '#F2B01E' if bar.is_peak else '#111111' }}" rx="2"/>
+      <text x="{{ x + 9 }}" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#55554F">
+        {{ bar.label }}
+      </text>
+      {% endfor %}
+    </svg>
+  </section>
+</div>
+
+<div class="form-grid">
+  <section class="card">
+    <div class="section-header">
+      <h2>Needs Attention</h2>
+      <a href="/clients/{{ current_client.id }}/review" class="btn btn-ghost btn-sm">Review Queue &rarr;</a>
+    </div>
+    {% if needs_attention %}
+    <div class="table-wrap" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th>Invoice No</th>
+            <th>Supplier</th>
+            <th class="num">Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in needs_attention %}
+          <tr>
+            <td class="mono"><a href="/invoices/{{ inv.id }}">{{ inv.invoice_number or ("#" ~ inv.id) }}</a></td>
+            <td>{{ inv.supplier_name or "—" }}</td>
+            <td class="num">{{ inv.total_amount|inr if inv.total_amount is not none else "—" }}</td>
+            <td>{{ status_badge(inv.status) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    {{ empty_state('check-circle', 'Queue clear', 'No invoices currently need review for this client.') }}
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <h2>Top Failing GST Rules</h2>
+    </div>
+    {% if top_rules %}
+    {% for r in top_rules %}
+    <div class="field-group">
+      <div class="field-label">
+        <span class="mono">{{ r.code }}</span>
+        <span class="mono">{{ r.count }}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar-fill" style="width: {{ r.pct }}%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    {{ empty_state('check', 'No rule errors', 'No validation errors recorded for this client.') }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

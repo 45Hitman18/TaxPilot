@@ -14,7 +14,16 @@ from sqlalchemy.orm import Session, joinedload
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.exports.csv_export import preview_csv_export
-from app.models import AuditLog, Document, DocumentStatus, User
+from app.gst.money import to_money
+from app.models import (
+    AuditLog,
+    Document,
+    DocumentStatus,
+    Invoice,
+    InvoiceStatus,
+    User,
+    ValidationSeverity,
+)
 from app.web.auth import (
     get_accessible_clients,
     get_current_user,
@@ -41,11 +50,115 @@ def dashboard_redirect(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> RedirectResponse:
-    """Redirect /dashboard to the first accessible client's inbox dashboard."""
+    """Redirect /dashboard to the first accessible client's dashboard."""
     clients = get_accessible_clients(db, user)
     if clients:
-        return RedirectResponse(url=f"/clients/{clients[0].id}/inbox", status_code=303)
+        return RedirectResponse(url=f"/clients/{clients[0].id}/dashboard", status_code=303)
     return RedirectResponse(url="/clients", status_code=303)
+
+
+@router.get("/clients/{client_id}/dashboard", response_class=HTMLResponse)
+def client_dashboard(
+    request: Request,
+    client_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> HTMLResponse:
+    """Render the client overview dashboard with workflow summary, charts, and health."""
+    client = require_client_access(db, user, client_id)
+    clients = get_accessible_clients(db, user)
+    app_settings: Settings = getattr(request.app.state, "settings", get_settings())
+
+    docs = list(
+        db.scalars(select(Document).where(Document.client_id == client.id)).all()
+    )
+    processing_set = {DocumentStatus.UPLOADED, DocumentStatus.PROCESSING}
+    status_counts = {
+        "total": len(docs),
+        "processing": sum(1 for d in docs if d.status in processing_set),
+        "extracted": sum(1 for d in docs if d.status == DocumentStatus.EXTRACTED),
+        "needs_review": sum(1 for d in docs if d.status == DocumentStatus.NEEDS_REVIEW),
+        "approved": sum(1 for d in docs if d.status == DocumentStatus.APPROVED),
+        "rejected": sum(1 for d in docs if d.status == DocumentStatus.REJECTED),
+        "failed": sum(1 for d in docs if d.status == DocumentStatus.FAILED),
+    }
+
+    invoices = list(
+        db.scalars(
+            select(Invoice)
+            .options(joinedload(Invoice.validation_results))
+            .where(Invoice.client_id == client.id)
+        )
+        .unique()
+        .all()
+    )
+    needs_attention = [
+        inv for inv in invoices if inv.status == InvoiceStatus.NEEDS_REVIEW
+    ][:5]
+    approved_invs = [inv for inv in invoices if inv.status == InvoiceStatus.APPROVED]
+    approved_total = to_money(
+        sum((inv.total_amount or Decimal("0.00") for inv in approved_invs), Decimal("0.00"))
+    )
+
+    rule_counts: dict[str, int] = {}
+    for inv in invoices:
+        for vr in inv.validation_results:
+            if vr.severity == ValidationSeverity.ERROR:
+                rule_counts[vr.rule_code] = rule_counts.get(vr.rule_code, 0) + 1
+    max_rule = max(rule_counts.values(), default=1)
+    top_rules = [
+        {"code": code, "count": cnt, "pct": int((cnt / max_rule) * 100)}
+        for code, cnt in sorted(rule_counts.items(), key=lambda x: (-x[1], x[0]))[:5]
+    ]
+
+    fy_months = [
+        (4, "Apr"), (5, "May"), (6, "Jun"), (7, "Jul"), (8, "Aug"), (9, "Sep"),
+        (10, "Oct"), (11, "Nov"), (12, "Dec"), (1, "Jan"), (2, "Feb"), (3, "Mar"),
+    ]
+    month_counts_map = {m: 0 for m, _ in fy_months}
+    for inv in invoices:
+        if inv.invoice_date is not None and inv.invoice_date.month in month_counts_map:
+            month_counts_map[inv.invoice_date.month] += 1
+    max_month = max(month_counts_map.values(), default=1) or 1
+    monthly_bars = [
+        {
+            "label": label,
+            "count": month_counts_map[m],
+            "height": max(2, int((month_counts_map[m] / max_month) * 80))
+            if month_counts_map[m] > 0
+            else 2,
+            "is_peak": month_counts_map[m] == max_month and month_counts_map[m] > 0,
+        }
+        for m, label in fy_months
+    ]
+
+    try:
+        db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    worker_ok = getattr(request.app.state, "worker", None) is not None
+
+    templates = request.app.state.templates
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={
+            "user": user,
+            "clients": clients,
+            "current_client": client,
+            "status_counts": status_counts,
+            "needs_attention": needs_attention,
+            "top_rules": top_rules,
+            "monthly_bars": monthly_bars,
+            "approved_count": len(approved_invs),
+            "approved_total": approved_total,
+            "db_ok": db_ok,
+            "worker_ok": worker_ok,
+            "llm_provider": app_settings.LLM_PROVIDER,
+            "active_nav": "dashboard",
+        },
+    )
 
 
 @router.get("/clients/{client_id}/exports", response_class=HTMLResponse)

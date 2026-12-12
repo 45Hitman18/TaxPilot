@@ -1,6 +1,6 @@
 """Web routes for client invoice inbox, HTMX polling, and multi-file upload."""
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
@@ -27,31 +27,60 @@ def _build_inbox_context(
     client_id: int,
     *,
     upload_results: list[UploadFileResult] | None = None,
+    status_filter: str | None = None,
+    search_query: str | None = None,
 ) -> dict[str, object]:
     """Build template context for a client's inbox page and partial table."""
     client = require_client_access(db, user, client_id)
     clients = get_accessible_clients(db, user)
-    documents: list[Document] = list_client_documents(db, client.id)
+    all_documents: list[Document] = list_client_documents(db, client.id)
+    any_processing = any(doc.status in _PROCESSING_STATUSES for doc in all_documents)
+    status_counts = {
+        "total": len(all_documents),
+        "processing": sum(1 for d in all_documents if d.status in _PROCESSING_STATUSES),
+        "extracted": sum(1 for d in all_documents if d.status == DocumentStatus.EXTRACTED),
+        "needs_review": sum(1 for d in all_documents if d.status == DocumentStatus.NEEDS_REVIEW),
+        "approved": sum(1 for d in all_documents if d.status == DocumentStatus.APPROVED),
+        "rejected": sum(1 for d in all_documents if d.status == DocumentStatus.REJECTED),
+        "failed": sum(1 for d in all_documents if d.status == DocumentStatus.FAILED),
+    }
+
+    filtered_docs = all_documents
+    clean_status = (status_filter or "").strip().lower()
+    if clean_status:
+        if clean_status == "processing":
+            filtered_docs = [d for d in filtered_docs if d.status in _PROCESSING_STATUSES]
+        else:
+            filtered_docs = [d for d in filtered_docs if d.status.value == clean_status]
+
+    clean_q = (search_query or "").strip().lower()
+    if clean_q:
+        filtered_docs = [
+            d
+            for d in filtered_docs
+            if clean_q in d.original_filename.lower()
+            or (
+                d.invoice is not None
+                and (
+                    clean_q in (d.invoice.invoice_number or "").lower()
+                    or clean_q in (d.invoice.supplier_name or "").lower()
+                    or clean_q in (d.invoice.supplier_gstin or "").lower()
+                )
+            )
+        ]
+
     exports = list_client_exports(db, user, client.id)
     export_preview = preview_csv_export(db, user, client.id)
-    any_processing = any(doc.status in _PROCESSING_STATUSES for doc in documents)
-    status_counts = {
-        "total": len(documents),
-        "processing": sum(1 for d in documents if d.status in _PROCESSING_STATUSES),
-        "extracted": sum(1 for d in documents if d.status == DocumentStatus.EXTRACTED),
-        "needs_review": sum(1 for d in documents if d.status == DocumentStatus.NEEDS_REVIEW),
-        "approved": sum(1 for d in documents if d.status == DocumentStatus.APPROVED),
-        "rejected": sum(1 for d in documents if d.status == DocumentStatus.REJECTED),
-        "failed": sum(1 for d in documents if d.status == DocumentStatus.FAILED),
-    }
     return {
         "user": user,
         "clients": clients,
         "current_client": client,
-        "documents": documents,
+        "documents": filtered_docs,
         "exports": exports,
         "preview": export_preview,
         "status_counts": status_counts,
+        "status_filter": clean_status,
+        "search_query": (search_query or "").strip(),
         "any_processing": any_processing,
         "active_nav": "inbox",
         "upload_results": upload_results or [],
@@ -62,12 +91,20 @@ def _build_inbox_context(
 def client_inbox(
     request: Request,
     client_id: int,
+    status: str | None = Query(default=None),
+    q: str | None = Query(default=None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> HTMLResponse:
     """Render the multi-file upload panel and document status table for a client."""
     templates = request.app.state.templates
-    context = _build_inbox_context(db, user, client_id)
+    context = _build_inbox_context(
+        db,
+        user,
+        client_id,
+        status_filter=status,
+        search_query=q,
+    )
     return templates.TemplateResponse(request=request, name="inbox.html", context=context)
 
 

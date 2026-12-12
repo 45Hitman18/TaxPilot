@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.gst.state_codes import state_name_of
-from app.models import InvoiceStatus, User, ValidationResult, ValidationSeverity
+from app.models import Invoice, InvoiceStatus, User, ValidationResult, ValidationSeverity
 from app.services.review import (
     ConflictError,
     ReviewValidationError,
@@ -24,7 +24,12 @@ from app.services.review import (
     reopen_invoice,
     update_invoice_field,
 )
-from app.web.auth import get_accessible_clients, get_current_user, get_scoped_invoice
+from app.web.auth import (
+    get_accessible_clients,
+    get_current_user,
+    get_scoped_invoice,
+    require_client_access,
+)
 
 router = APIRouter()
 
@@ -129,9 +134,49 @@ def _render_invoice_detail(
             "is_locked": invoice.status == InvoiceStatus.APPROVED,
             "flash_msg": flash_msg,
             "error_msg": error_msg,
-            "active_nav": "inbox",
+            "active_nav": "review",
         },
         status_code=status_code,
+    )
+
+
+@router.get("/clients/{client_id}/review")
+def client_review_entry(
+    request: Request,
+    client_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Open the top invoice needing review for a client, or render an empty queue state."""
+    client = require_client_access(db, user, client_id)
+    target = db.scalar(
+        select(Invoice)
+        .where(
+            Invoice.client_id == client.id,
+            Invoice.status == InvoiceStatus.NEEDS_REVIEW,
+        )
+        .order_by(Invoice.id.asc())
+    )
+    if target is None:
+        target = db.scalar(
+            select(Invoice)
+            .where(Invoice.client_id == client.id)
+            .order_by(Invoice.id.desc())
+        )
+    if target is not None:
+        return RedirectResponse(url=f"/invoices/{target.id}", status_code=303)
+
+    clients = get_accessible_clients(db, user)
+    templates = request.app.state.templates
+    return templates.TemplateResponse(
+        request=request,
+        name="review_empty.html",
+        context={
+            "user": user,
+            "clients": clients,
+            "current_client": client,
+            "active_nav": "review",
+        },
     )
 
 

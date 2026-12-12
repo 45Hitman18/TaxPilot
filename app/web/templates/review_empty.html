@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import empty_state %}
+{% block title %}{{ current_client.name }} — Review Queue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ current_client.name }} — Review Queue</h1>
+    <div class="subtitle">
+      Buyer GSTIN <span class="mono">{{ current_client.gstin }}</span> · State {{ current_client.state_code }} · FY 2026-27
+    </div>
+  </div>
+  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+</div>
+
+<section class="card">
+  {{ empty_state('review', 'No invoices waiting for review', 'Upload purchase invoices in the Inbox to extract and review them.', '/clients/' ~ current_client.id ~ '/inbox', 'Go to Inbox') }}
+</section>
+{% endblock %}

@@ -7,40 +7,46 @@
   <div>
     <h1>Invoice {{ invoice.invoice_number or ("#" ~ invoice.id) }}</h1>
     <div class="subtitle">
-      Client: <strong>{{ current_client.name }}</strong> (<span class="mono">{{ current_client.gstin }}</span>) · File: <span class="mono">{{ document.original_filename }}</span>
+      {{ invoice.supplier_name or "Unknown supplier" }} ·
+      Buyer GSTIN <span class="mono">{{ current_client.gstin }}</span> ·
+      File <span class="mono">{{ document.original_filename }}</span>
     </div>
   </div>
   <div class="header-actions">
-    <a href="/invoices/{{ invoice.id }}/next" class="btn btn-secondary">Next in Queue &rarr;</a>
-    <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">&larr; Back to Inbox</a>
+    <a href="/invoices/{{ invoice.id }}/next" class="btn btn-secondary btn-sm">Next in Queue &rarr;</a>
+    <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary btn-sm">&larr; Back to Inbox</a>
   </div>
 </div>
 
 {% if flash_msg %}
-<div class="alert alert-success">{{ flash_msg }}</div>
+<div class="alert alert-success" role="status">{{ flash_msg }}</div>
 {% endif %}
 {% if error_msg %}
-<div class="alert alert-error">{{ error_msg }}</div>
+<div class="alert alert-error" role="alert">{{ error_msg }}</div>
 {% endif %}
 
 <div class="split-detail">
   <section class="card preview-pane">
-    <h2>Document Preview</h2>
-    {% if preview_urls %}
-    <div class="preview-toolbar">
-      <button type="button" class="btn btn-secondary btn-sm" data-zoom="fit">Fit width</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-zoom="in">{{ icon('zoom-in', 14) }} Zoom +</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-zoom="out">{{ icon('zoom-out', 14) }} Zoom -</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-zoom="150">150%</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-rotate>{{ icon('rotate-cw', 14) }} Rotate</button>
+    <div class="section-header">
+      <h2>Document Preview</h2>
+      {% if preview_urls %}
+      <div class="preview-toolbar">
+        <button type="button" class="btn btn-secondary btn-sm" data-zoom="fit">Fit</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-zoom="in" aria-label="Zoom in">{{ icon('zoom-in', 14) }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-zoom="out" aria-label="Zoom out">{{ icon('zoom-out', 14) }}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-zoom="150">150%</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-rotate aria-label="Rotate page">{{ icon('rotate-cw', 14) }}</button>
+      </div>
+      {% endif %}
     </div>
+    {% if preview_urls %}
     <div class="preview-stack">
       {% for url in preview_urls %}
-      <div class="preview-frame">
+      <div class="preview-frame" tabindex="0">
         <img src="{{ url }}" alt="Invoice page {{ loop.index }}" loading="lazy" data-viewer-img>
-        <div class="preview-caption">
-          {% if is_pdf %}Page {{ loop.index }} of {{ preview_urls|length }}{% else %}Image preview{% endif %}
-        </div>
+      </div>
+      <div class="subtitle">
+        {% if is_pdf %}Page {{ loop.index }} of {{ preview_urls|length }}{% else %}Image preview{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -54,80 +60,64 @@
 
   <div>
     <section class="card">
-      <h2>Review &amp; Extracted Fields</h2>
-      <div class="meta-pills">
-        <span class="meta-pill">Status: <span class="badge badge-{{ invoice.status.value }}">{{ invoice.status.value }}</span></span>
-        <span class="meta-pill">Version: <strong class="mono">v{{ invoice.version }}</strong></span>
-        <span class="meta-pill">Method: <strong>{{ invoice.extraction_method.value }}</strong></span>
-        <span class="meta-pill">Extractor: <strong>{{ invoice.extractor.value }}</strong></span>
-        {% if invoice.ocr_confidence is not none %}
-        <span class="meta-pill">OCR Confidence: <strong class="mono">{{ invoice.ocr_confidence }}%</strong></span>
-        {% endif %}
-        <span class="meta-pill">FY: <strong>{{ invoice.financial_year.label if invoice.financial_year else "Unassigned" }}</strong></span>
+      <div class="section-header">
+        <h2>Review &amp; Extracted Fields</h2>
+        <div class="meta-pills">
+          {{ status_badge(invoice.status) }}
+          <span class="meta-pill mono">v{{ invoice.version }}</span>
+          <span class="meta-pill">{{ invoice.extraction_method.value|upper }} · {{ invoice.extractor.value }}</span>
+          {% if invoice.ocr_confidence is not none %}
+          <span class="meta-pill mono">OCR {{ invoice.ocr_confidence }}%</span>
+          {% endif %}
+          <span class="meta-pill">FY {{ invoice.financial_year.label if invoice.financial_year else "Unassigned" }}</span>
+        </div>
       </div>
 
       {% if is_locked %}
       <div class="alert alert-info">
-        This invoice is <strong>approved and locked</strong>. Reopen it below before editing fields.
+        Approved by {{ invoice.approver.full_name if invoice.approver else "staff" }}
+        {% if invoice.approved_at %} on {{ invoice.approved_at|datetime_detail }}{% endif %}.
+        Reopen below to edit fields.
       </div>
       {% endif %}
 
-      <div class="review-actions">
-        {% if not is_locked and invoice.status.value != 'rejected' %}
-        <form method="post" action="/invoices/{{ invoice.id }}/approve" class="inline-action-form">
-          <input type="hidden" name="version" value="{{ invoice.version }}">
-          {% if error_count > 0 %}
-          <input type="text" name="override_reason" placeholder="Override reason (min 10 chars required)" minlength="10" required>
-          <button type="submit" class="btn">Approve with Override ({{ error_count }} error{{ 's' if error_count != 1 else '' }})</button>
-          {% else %}
-          <button type="submit" class="btn">Approve Invoice</button>
-          {% endif %}
-        </form>
-        <form method="post" action="/invoices/{{ invoice.id }}/reject" class="inline-action-form">
-          <input type="hidden" name="version" value="{{ invoice.version }}">
-          <input type="text" name="reason" placeholder="Rejection reason (required)" required>
-          <button type="submit" class="btn btn-secondary">Reject</button>
-        </form>
-        {% else %}
-        <form method="post" action="/invoices/{{ invoice.id }}/reopen" class="inline-action-form">
-          <input type="hidden" name="version" value="{{ invoice.version }}">
-          <input type="text" name="reason" placeholder="Reason to reopen (required)" required>
-          <button type="submit" class="btn">Reopen for Review</button>
-        </form>
-        {% endif %}
-      </div>
-
       {% if validation_results %}
       <div class="validation-list">
-        <h3>Validation Findings ({{ error_count }} error(s), {{ warning_count }} warning(s))</h3>
+        <div class="label-caps field-group-title">
+          Checks ({{ error_count }} error{{ 's' if error_count != 1 else '' }}, {{ warning_count }} warning{{ 's' if warning_count != 1 else '' }})
+        </div>
         {% for vr in validation_results %}
-        <div class="alert {% if vr.severity.value == 'error' %}alert-error{% else %}alert-info{% endif %}">
-          <strong>[{{ vr.severity.value|upper }}] {{ vr.rule_code }}</strong> ({{ vr.field }}): {{ vr.message }}
+        <div class="alert {% if vr.severity.value == 'error' %}alert-error{% else %}alert-warning{% endif %}">
+          {{ severity_badge(vr.severity) }}
+          <strong>{{ vr.rule_code }}</strong>: {{ vr.message }}
           {% if vr.expected or vr.actual %}
-          <div class="subtitle mono">Expected: {{ vr.expected or "—" }} | Actual: {{ vr.actual or "—" }}</div>
+          <div class="subtitle mono">
+            Expected {{ vr.expected or "—" }} · Found {{ vr.actual or "—" }}
+            {% if vr.field %} · <a href="#field-{{ vr.field }}">Jump to {{ vr.field }}</a>{% endif %}
+          </div>
           {% endif %}
         </div>
         {% endfor %}
       </div>
       {% endif %}
 
-      {% if low_fields %}
-      <div class="alert alert-info">
-        Fields highlighted in amber have extraction confidence below 0.80.
-      </div>
-      {% endif %}
-
-      <div class="fields-grid">
-        {% set header_items = [
+      {% set field_groups = [
+        ("Supplier", [
           ("supplier_name", "Supplier Name", invoice.supplier_name or ""),
           ("supplier_gstin", "Supplier GSTIN", invoice.supplier_gstin or ""),
-          ("supplier_state_code", "Supplier State Code", invoice.supplier_state_code or ""),
+          ("supplier_state_code", "Supplier State Code", invoice.supplier_state_code or "")
+        ]),
+        ("Buyer", [
           ("buyer_name", "Buyer Name", invoice.buyer_name or ""),
-          ("buyer_gstin", "Buyer GSTIN", invoice.buyer_gstin or ""),
+          ("buyer_gstin", "Buyer GSTIN", invoice.buyer_gstin or "")
+        ]),
+        ("Invoice", [
           ("invoice_number", "Invoice Number", invoice.invoice_number or ""),
           ("invoice_date", "Invoice Date", invoice.invoice_date.isoformat() if invoice.invoice_date else ""),
           ("place_of_supply_code", "Place of Supply Code", invoice.place_of_supply_code or ""),
-          ("reverse_charge", "Reverse Charge", "true" if invoice.reverse_charge else "false"),
+          ("reverse_charge", "Reverse Charge", "true" if invoice.reverse_charge else "false")
+        ]),
+        ("Amounts", [
           ("taxable_value", "Taxable Value (INR)", invoice.taxable_value if invoice.taxable_value is not none else ""),
           ("cgst", "CGST (INR)", invoice.cgst if invoice.cgst is not none else ""),
           ("sgst", "SGST (INR)", invoice.sgst if invoice.sgst is not none else ""),
@@ -135,44 +125,85 @@
           ("cess", "Cess (INR)", invoice.cess if invoice.cess is not none else ""),
           ("round_off", "Round Off (INR)", invoice.round_off if invoice.round_off is not none else ""),
           ("total_amount", "Grand Total (INR)", invoice.total_amount if invoice.total_amount is not none else "")
-        ] %}
-        {% for key, label, val in header_items %}
-        <div class="field-box {% if key in low_fields %}low-confidence{% endif %}">
-          <div class="field-label">
-            <span>{{ label }}</span>
-            {% if key in invoice.edited_fields %}
-            <span class="conf-pill">edited</span>
-            {% elif key in low_fields %}
-            <span class="conf-pill">conf {{ low_fields[key] }}</span>
+        ])
+      ] %}
+
+      {% for group_name, items in field_groups %}
+      <div class="field-group-block">
+        <div class="label-caps field-group-title">{{ group_name }}</div>
+        <div class="fields-grid">
+          {% for key, label, val in items %}
+          {% set field_errors = validation_results|selectattr('field', 'equalto', key)|selectattr('severity.value', 'equalto', 'error')|list %}
+          <div id="field-{{ key }}" class="field-box {% if field_errors %}has-error{% elif key in low_fields %}low-confidence{% endif %}">
+            <div class="field-label">
+              <span>{{ label }}</span>
+              {% if key in invoice.edited_fields %}
+              <span class="edited-tag">EDITED</span>
+              {% elif key in low_fields %}
+              <span class="conf-pill mono">conf {{ low_fields[key] }}</span>
+              {% endif %}
+            </div>
+            {% if not is_locked %}
+            <form method="post" action="/invoices/{{ invoice.id }}/fields" class="inline-edit-form">
+              <input type="hidden" name="field" value="{{ key }}">
+              <input type="hidden" name="version" value="{{ invoice.version }}">
+              <input type="text" name="value" value="{{ val }}" class="mono" aria-label="{{ label }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+            </form>
+            {% else %}
+            <div class="field-value mono">{{ val if val != "" else "—" }}</div>
+            {% endif %}
+            {% if field_errors %}
+            <div class="field-error-text mono">
+              Expected {{ field_errors[0].expected or "valid value" }} · Found {{ field_errors[0].actual or "—" }}
+            </div>
+            {% endif %}
+            {% if ocr_corrections and key in ocr_corrections %}
+            <div class="field-hint mono">OCR corrected from: {{ ocr_corrections[key] }}</div>
+            {% endif %}
+            {% if hybrid_disagreements and key in hybrid_disagreements %}
+            <div class="field-hint mono">
+              LLM: {{ hybrid_disagreements[key][0] or "—" }} · Rule: {{ hybrid_disagreements[key][1] or "—" }}
+            </div>
             {% endif %}
           </div>
-          {% if not is_locked %}
-          <form method="post" action="/invoices/{{ invoice.id }}/fields" class="inline-edit-form">
-            <input type="hidden" name="field" value="{{ key }}">
-            <input type="hidden" name="version" value="{{ invoice.version }}">
-            <input type="text" name="value" value="{{ val }}" class="mono" aria-label="{{ label }}">
-            <button type="submit" class="btn btn-secondary">Save</button>
-          </form>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="sticky-review-bar">
+        {% if not is_locked and invoice.status.value != 'rejected' %}
+        <button type="button" class="btn btn-danger btn-sm" data-modal-open="reject-modal">Reject</button>
+        <div class="header-actions">
+          <a href="/invoices/{{ invoice.id }}/next" class="btn btn-secondary btn-sm">Skip to Next</a>
+          {% if error_count > 0 %}
+          <button type="button" class="btn btn-sm" data-modal-open="override-modal">
+            Approve with Override ({{ error_count }} error{{ 's' if error_count != 1 else '' }})
+          </button>
           {% else %}
-          <div class="field-value mono">{{ val if val != "" else "—" }}</div>
-          {% endif %}
-          {% if ocr_corrections and key in ocr_corrections %}
-          <div class="subtitle mono">OCR corrected from: {{ ocr_corrections[key] }}</div>
-          {% endif %}
-          {% if hybrid_disagreements and key in hybrid_disagreements %}
-          <div class="subtitle mono">
-            LLM: {{ hybrid_disagreements[key][0] or "—" }} | Rule: {{ hybrid_disagreements[key][1] or "—" }}
-          </div>
+          <form method="post" action="/invoices/{{ invoice.id }}/approve">
+            <input type="hidden" name="version" value="{{ invoice.version }}">
+            <button type="submit" class="btn btn-sm">Approve</button>
+          </form>
           {% endif %}
         </div>
-        {% endfor %}
+        {% else %}
+        <form method="post" action="/invoices/{{ invoice.id }}/reopen" class="inline-action-form">
+          <input type="hidden" name="version" value="{{ invoice.version }}">
+          <input type="text" name="reason" placeholder="Reason to reopen (required)" required>
+          <button type="submit" class="btn btn-sm">Reopen</button>
+        </form>
+        {% endif %}
       </div>
     </section>
 
     <section class="card">
-      <h2>Line Items ({{ invoice.lines|length }})</h2>
+      <div class="section-header">
+        <h2>Line Items ({{ invoice.lines|length }})</h2>
+      </div>
       {% if invoice.lines %}
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0">
         <table>
           <thead>
             <tr>
@@ -193,18 +224,18 @@
           <tbody>
             {% for line in invoice.lines %}
             <tr>
-              <td>{{ line.line_no }}</td>
+              <td class="mono">{{ line.line_no }}</td>
               <td>{{ line.description }}</td>
               <td class="mono">{{ line.hsn_sac or "—" }}</td>
-              <td class="num mono">{{ line.quantity }}</td>
+              <td class="num">{{ line.quantity }}</td>
               <td>{{ line.unit or "—" }}</td>
-              <td class="num mono">{{ line.rate }}</td>
-              <td class="num mono">{{ line.taxable_value }}</td>
-              <td class="num mono">{{ line.gst_rate }}</td>
-              <td class="num mono">{{ line.cgst }}</td>
-              <td class="num mono">{{ line.sgst }}</td>
-              <td class="num mono">{{ line.igst }}</td>
-              <td class="num mono"><strong>{{ line.amount }}</strong></td>
+              <td class="num">{{ line.rate }}</td>
+              <td class="num">{{ line.taxable_value }}</td>
+              <td class="num">{{ line.gst_rate }}</td>
+              <td class="num">{{ line.cgst }}</td>
+              <td class="num">{{ line.sgst }}</td>
+              <td class="num">{{ line.igst }}</td>
+              <td class="num"><strong>{{ line.amount }}</strong></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -217,6 +248,51 @@
       </div>
       {% endif %}
     </section>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="reject-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="reject-modal-title">
+  <div class="modal-dialog">
+    <div class="section-header">
+      <h2 id="reject-modal-title">Reject Invoice</h2>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Close">&times;</button>
+    </div>
+    <p class="subtitle">Rejected invoices are excluded from CSV, Tally XML, and Purchase Register exports.</p>
+    <form method="post" action="/invoices/{{ invoice.id }}/reject" class="field-group">
+      <input type="hidden" name="version" value="{{ invoice.version }}">
+      <label for="reject-reason-input">Rejection reason (required)</label>
+      <input id="reject-reason-input" type="text" name="reason" placeholder="e.g. Proforma bill or wrong grand total" required>
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-danger btn-sm">Confirm Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Override Approve Modal -->
+<div id="override-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="override-modal-title">
+  <div class="modal-dialog">
+    <div class="section-header">
+      <h2 id="override-modal-title">Approve with Override</h2>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="Close">&times;</button>
+    </div>
+    <p class="subtitle">The following error rule(s) remain open and will be logged in the audit trail:</p>
+    <ul>
+      {% for vr in validation_results if vr.severity.value == 'error' %}
+      <li class="mono">{{ vr.rule_code }} — {{ vr.message }}</li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="/invoices/{{ invoice.id }}/approve" class="field-group">
+      <input type="hidden" name="version" value="{{ invoice.version }}">
+      <label for="override-reason-input">Override reason (minimum 10 characters)</label>
+      <input id="override-reason-input" type="text" name="override_reason" minlength="10" placeholder="Explain why this invoice is approved despite errors" required>
+      <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn-sm">Confirm Approve</button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

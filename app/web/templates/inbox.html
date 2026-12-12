@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros/ui.html" import icon %}
 {% block title %}{{ current_client.name }} — Inbox{% endblock %}
 
 {% block content %}
@@ -79,7 +80,9 @@
 </section>
 
 <section class="card">
-  <h2>Processing Status Dashboard</h2>
+  <div class="section-header">
+    <h2>Processing Status</h2>
+  </div>
   <div class="stat-grid">
     <a class="stat-card" href="/clients/{{ current_client.id }}/inbox">
       <div class="stat-card-value">{{ status_counts.total }}</div>
@@ -89,15 +92,15 @@
       <div class="stat-card-value">{{ status_counts.processing }}</div>
       <div class="stat-card-label">Processing</div>
     </a>
-    <a class="stat-card" href="/clients/{{ current_client.id }}/inbox?status=extracted">
+    <a class="stat-card stat-card-approved" href="/clients/{{ current_client.id }}/inbox?status=extracted">
       <div class="stat-card-value">{{ status_counts.extracted }}</div>
       <div class="stat-card-label">Ready to approve</div>
     </a>
-    <a class="stat-card" href="/clients/{{ current_client.id }}/inbox?status=needs_review">
+    <a class="stat-card stat-card-review" href="/clients/{{ current_client.id }}/inbox?status=needs_review">
       <div class="stat-card-value">{{ status_counts.needs_review }}</div>
       <div class="stat-card-label">Needs review</div>
     </a>
-    <a class="stat-card" href="/clients/{{ current_client.id }}/inbox?status=approved">
+    <a class="stat-card stat-card-approved" href="/clients/{{ current_client.id }}/inbox?status=approved">
       <div class="stat-card-value">{{ status_counts.approved }}</div>
       <div class="stat-card-label">Approved</div>
     </a>
@@ -105,7 +108,7 @@
       <div class="stat-card-value">{{ status_counts.rejected }}</div>
       <div class="stat-card-label">Rejected</div>
     </a>
-    <a class="stat-card" href="/clients/{{ current_client.id }}/inbox?status=failed">
+    <a class="stat-card stat-card-failed" href="/clients/{{ current_client.id }}/inbox?status=failed">
       <div class="stat-card-value">{{ status_counts.failed }}</div>
       <div class="stat-card-label">Failed</div>
     </a>
@@ -113,7 +116,9 @@
 </section>
 
 <section class="card">
-  <h2>Upload Invoices</h2>
+  <div class="section-header">
+    <h2>Upload Invoices</h2>
+  </div>
   <form id="upload-form"
         method="post"
         action="/clients/{{ current_client.id }}/upload"
@@ -123,10 +128,13 @@
         hx-target="#upload-results"
         hx-swap="innerHTML">
     <div id="upload-dropzone" class="dropzone">
-      <p>Drag and drop invoice PDFs or images (PNG, JPG, TIFF) here, or select multiple files below.</p>
+      {{ icon('upload', 28) }}
+      <p class="dropzone-title">Drop invoices here or choose files</p>
+      <p class="subtitle">Accepted: PDF, PNG, JPG, TIFF (max 20 MB per file)</p>
       <div class="upload-actions">
-        <input id="file-input" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff">
-        <button type="submit" class="btn">Upload &amp; Extract</button>
+        <label for="file-input" class="btn">Choose files</label>
+        <input id="file-input" class="file-input-hidden" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff">
+        <button type="submit" class="btn btn-secondary">Upload &amp; Extract</button>
       </div>
     </div>
   </form>
@@ -136,14 +144,34 @@
 </section>
 
 <section class="card">
-  <h2>Documents</h2>
+  <div class="section-header">
+    <h2>Documents</h2>
+    <form method="get" action="/clients/{{ current_client.id }}/inbox" class="inline-action-form">
+      <label for="inbox-status-filter" class="sr-only">Filter by status</label>
+      <select id="inbox-status-filter" name="status">
+        <option value="">All statuses</option>
+        <option value="needs_review" {% if status_filter == 'needs_review' %}selected{% endif %}>Needs review</option>
+        <option value="extracted" {% if status_filter == 'extracted' %}selected{% endif %}>Ready to approve</option>
+        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+        <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+        <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>Processing</option>
+      </select>
+      <label for="inbox-query-filter" class="sr-only">Filter by text</label>
+      <input id="inbox-query-filter" type="search" name="q" value="{{ search_query or '' }}" placeholder="Filter supplier, invoice #, GSTIN...">
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if status_filter or search_query %}
+      <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-ghost btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
   {% include "partials/inbox_rows.html" %}
 </section>
 
 <section class="card">
   <h2>Export History</h2>
   {% if exports %}
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0">
     <table>
       <thead>
         <tr>

@@ -5,38 +5,38 @@
 {% macro status_badge(status_val) -%}
 {% set val = status_val.value if status_val is not string and status_val.value is defined else (status_val|string) %}
 {% if val == 'approved' %}
-<span class="badge badge-approved">{{ icon('check-circle', 13) }} Approved</span>
+<span class="badge badge-approved"><span class="badge-dot" aria-hidden="true"></span>Approved</span>
 {% elif val == 'needs_review' %}
-<span class="badge badge-needs_review">{{ icon('alert-triangle', 13) }} Needs review</span>
+<span class="badge badge-needs_review"><span class="badge-dot" aria-hidden="true"></span>Needs review</span>
 {% elif val == 'extracted' %}
-<span class="badge badge-extracted">{{ icon('check', 13) }} Ready to approve</span>
+<span class="badge badge-extracted"><span class="badge-dot" aria-hidden="true"></span>Ready to approve</span>
 {% elif val == 'rejected' %}
-<span class="badge badge-rejected">{{ icon('x', 13) }} Rejected</span>
+<span class="badge badge-rejected"><span class="badge-dot" aria-hidden="true"></span>Rejected</span>
 {% elif val == 'failed' %}
-<span class="badge badge-failed">{{ icon('alert-circle', 13) }} Failed</span>
+<span class="badge badge-failed"><span class="badge-dot" aria-hidden="true"></span>Failed</span>
 {% elif val == 'processing' %}
-<span class="badge badge-processing">{{ icon('audit', 13) }} Processing</span>
+<span class="badge badge-processing"><span class="badge-dot" aria-hidden="true"></span>Processing</span>
 {% else %}
-<span class="badge badge-uploaded">{{ icon('upload', 13) }} Uploaded</span>
+<span class="badge badge-uploaded"><span class="badge-dot" aria-hidden="true"></span>Uploaded</span>
 {% endif %}
 {%- endmacro %}
 
 {% macro severity_badge(sev_val) -%}
 {% set val = sev_val.value if sev_val is not string and sev_val.value is defined else (sev_val|string) %}
 {% if val == 'error' %}
-<span class="badge badge-error">{{ icon('alert-circle', 13) }} Error</span>
+<span class="badge badge-error"><span class="badge-dot" aria-hidden="true"></span>Error</span>
 {% else %}
-<span class="badge badge-warning">{{ icon('alert-triangle', 13) }} Warning</span>
+<span class="badge badge-warning"><span class="badge-dot" aria-hidden="true"></span>Warning</span>
 {% endif %}
 {%- endmacro %}
 
 {% macro empty_state(icon_name, title, explanation, action_href=None, action_label=None) -%}
 <div class="empty-state">
-  <div class="empty-state-icon">{{ icon(icon_name, 28) }}</div>
+  <div class="empty-state-icon">{{ icon(icon_name, 48) }}</div>
   <h3>{{ title }}</h3>
   <p>{{ explanation }}</p>
   {% if action_href and action_label %}
-  <a href="{{ action_href }}" class="btn btn-primary">{{ action_label }}</a>
+  <a href="{{ action_href }}" class="btn">{{ action_label }}</a>
   {% endif %}
 </div>
 {%- endmacro %}

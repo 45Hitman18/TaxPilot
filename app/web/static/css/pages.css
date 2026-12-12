@@ -1,16 +1,23 @@
 /* Dropzone */
 .dropzone {
-  border: 2px dashed var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  border: 2px dashed var(--rule-strong);
+  border-radius: var(--radius-card);
+  padding: var(--space-8);
   text-align: center;
-  background: var(--surface-muted);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  background: var(--paper);
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
+.dropzone:hover,
 .dropzone.dragover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--marigold);
+  background: var(--marigold-soft);
+}
+
+.dropzone-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: var(--space-2) 0 var(--space-1) 0;
 }
 
 .upload-actions {
@@ -22,6 +29,15 @@
   margin-top: var(--space-3);
 }
 
+.file-input-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Review Two-Pane Screen */
 .split-detail {
   display: grid;
@@ -30,9 +46,14 @@
   align-items: start;
 }
 
+.split-detail > * {
+  min-width: 0;
+}
+
 .preview-pane {
   position: sticky;
   top: 72px;
+  background: var(--paper-2);
 }
 
 .preview-toolbar {
@@ -44,13 +65,14 @@
 }
 
 .preview-frame {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  box-shadow: var(--shadow-floating);
   padding: var(--space-2);
   margin-bottom: var(--space-3);
   overflow: auto;
-  max-height: 72vh;
+  max-height: calc(100vh - 190px);
 }
 
 .preview-frame img {
@@ -62,20 +84,25 @@
 
 .fields-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: var(--space-3);
 }
 
 .field-box {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
   padding: var(--space-3);
-  background: var(--surface);
+  background: var(--paper);
 }
 
 .field-box.low-confidence {
-  border-color: var(--warning-border);
+  border-color: var(--warning);
   background: var(--warning-bg);
+}
+
+.field-box.has-error {
+  border-color: var(--error);
+  background: var(--error-bg);
 }
 
 .field-label {
@@ -84,16 +111,28 @@
   align-items: center;
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
   margin-bottom: var(--space-1);
+}
+
+.edited-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .conf-pill {
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-  color: var(--text);
+  border-radius: var(--radius-control);
+  background: var(--paper-2);
+  color: var(--ink-2);
 }
 
 .inline-edit-form {
@@ -109,23 +148,46 @@
   align-items: center;
 }
 
-.review-actions {
+.field-group-block {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.field-group-block:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.field-group-title {
+  margin-bottom: var(--space-2);
+}
+
+.sticky-review-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3);
-  background: var(--surface-muted);
-  border-radius: var(--radius-md);
 }
 
 /* Login Card */
 .login-shell {
-  min-height: 100vh;
+  min-height: calc(100vh - 2px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
+  background: var(--paper);
 }
 
 .login-card {
@@ -147,6 +209,11 @@
     size: A4 landscape;
     margin: 12mm;
   }
+  body {
+    border-top: none;
+    background: #FFFFFF;
+    color: #111111;
+  }
   .sidebar,
   .topbar,
   .header-actions,
@@ -159,7 +226,6 @@
   }
   .card {
     border: none;
-    box-shadow: none;
     padding: 0;
   }
 }

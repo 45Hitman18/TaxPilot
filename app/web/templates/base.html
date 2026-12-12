@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <title>{% block title %}GST Invoice Inbox — TaxPilot{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/base.css">
@@ -20,7 +21,10 @@
       <div class="sidebar-top">
         <div class="sidebar-brand-row">
           <a class="brand" href="/">
-            {{ icon('inbox', 20) }}
+            <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">
+              <rect width="26" height="26" rx="4" fill="#111111"/>
+              <text x="13" y="18" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">G</text>
+            </svg>
             <span class="sidebar-label">GST Invoice Inbox</span>
           </a>
           <button type="button" id="sidebar-collapse-btn" class="btn btn-ghost btn-sm" aria-label="Toggle sidebar">
@@ -30,7 +34,7 @@
 
         {% if clients %}
         <div class="sidebar-client-box">
-          <label for="sidebar-client-select" class="sr-only">Switch client</label>
+          <label for="sidebar-client-select" class="label-caps">Active Client</label>
           <select id="sidebar-client-select"
                   aria-label="Switch client"
                   onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
@@ -63,7 +67,7 @@
             <span class="sidebar-label">Inbox</span>
           </a>
           <a class="sidebar-link {% if active_nav == 'review' %}active{% endif %}"
-             href="/clients/{{ current_client.id }}/inbox?status=needs_review"
+             href="/clients/{{ current_client.id }}/review"
              {% if active_nav == 'review' %}aria-current="page"{% endif %}>
             {{ icon('review', 16) }}
             <span class="sidebar-label">Review</span>
@@ -128,26 +132,36 @@
             {% endif %}
             {% endblock %}
           </nav>
+          {% if clients %}
+          <label for="topbar-client-select" class="sr-only">Change client</label>
+          <select id="topbar-client-select"
+                  class="topbar-client-select"
+                  aria-label="Change client"
+                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/inbox';">
+            {% for c in clients %}
+            <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
+              {{ c.name }} ({{ c.state_code }})
+            </option>
+            {% endfor %}
+          </select>
+          {% endif %}
         </div>
 
         <div class="topbar-right">
           {% if current_client %}
           <form method="get" action="/clients/{{ current_client.id }}/inbox" class="global-search" role="search">
             <label for="global-search-input" class="sr-only">Search invoices</label>
+            <span class="global-search-icon">{{ icon('search', 14) }}</span>
             <input id="global-search-input"
                    type="search"
                    name="q"
                    value="{{ request.query_params.get('q', '') if request else '' }}"
                    placeholder="Search invoice, supplier, GSTIN...">
-            <button type="submit" class="btn btn-secondary btn-sm" aria-label="Search">
-              {{ icon('search', 14) }}
-            </button>
           </form>
           {% endif %}
 
           {% if user %}
-          <div class="meta-pill">
-            {{ icon('user', 13) }}
+          <div class="user-menu">
             <span>{{ user.full_name }} ({{ user.role.value }})</span>
             <a href="/login">Sign out</a>
           </div>

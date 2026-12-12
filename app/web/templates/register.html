@@ -56,7 +56,7 @@
   <div class="alert alert-success">
     <span aria-hidden="true">&#10003;</span>
     Register total equals the sum of {{ report.rows|length }} approved invoice(s)
-    (<strong class="mono">&#8377;{{ "%.2f"|format(report.totals.total_amount) }}</strong>).
+    (<strong class="mono marigold-highlight">{{ report.totals.total_amount|inr }}</strong>).
   </div>
   {% else %}
   <div class="alert alert-error">
@@ -75,7 +75,7 @@
 <section class="card">
   <h2>Approved Purchase Invoices</h2>
   {% if report.rows %}
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0">
     <table>
     <thead>
       <tr>
@@ -137,6 +137,7 @@
   <h2>Summary Breakdown</h2>
 
   <h3>By Tax Type</h3>
+  <div class="table-wrap" tabindex="0">
   <table>
     <thead>
       <tr>
@@ -159,9 +160,11 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
 
   <h3>By GST Rate (Line Items)</h3>
   {% if report.rate_summary %}
+  <div class="table-wrap" tabindex="0">
   <table>
     <thead>
       <tr>
@@ -188,11 +191,13 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
   <p class="empty-state">No line items recorded for approved invoices in this period.</p>
   {% endif %}
 
   <h3>Top 10 Suppliers</h3>
+  <div class="table-wrap" tabindex="0">
   <table>
     <thead>
       <tr>
@@ -217,6 +222,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </section>
 {% endif %}
 {% endblock %}

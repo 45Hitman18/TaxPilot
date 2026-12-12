@@ -10,7 +10,7 @@
   {% endif %}
 
   {% if documents %}
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0">
     <table>
       <thead>
         <tr>
@@ -25,7 +25,7 @@
       <tbody>
         {% for doc in documents %}
         <tr>
-          <td>
+          <td class="cell-filename" title="{{ doc.original_filename }}">
             {% set is_pdf_file = doc.original_filename.lower().endswith('.pdf') %}
             {{ icon('file-pdf' if is_pdf_file else 'file-image', 15) }}
             {% if doc.invoice %}
@@ -37,7 +37,7 @@
             <div class="field-error-text">{{ doc.error_message }}</div>
             {% endif %}
           </td>
-          <td>{{ doc.invoice.supplier_name if doc.invoice and doc.invoice.supplier_name else "—" }}</td>
+          <td><div class="cell-supplier">{{ doc.invoice.supplier_name if doc.invoice and doc.invoice.supplier_name else "—" }}</div></td>
           <td class="mono">
             {% if doc.invoice %}
             <a href="/invoices/{{ doc.invoice.id }}">{{ doc.invoice.invoice_number or "—" }}</a>
@@ -45,7 +45,7 @@
             —
             {% endif %}
           </td>
-          <td class="mono">{{ doc.invoice.invoice_date|date_table if doc.invoice and doc.invoice.invoice_date else "—" }}</td>
+          <td class="mono cell-date">{{ doc.invoice.invoice_date|date_table if doc.invoice and doc.invoice.invoice_date else "—" }}</td>
           <td class="num">{{ doc.invoice.total_amount|inr if doc.invoice and doc.invoice.total_amount is not none else "—" }}</td>
           <td>{{ status_badge(doc.status) }}</td>
         </tr>

@@ -1,5 +1,8 @@
 """Application configuration loaded from environment variables."""
 
+import logging
+import os
+import secrets
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +24,12 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./data/gst_inbox.db"
     STORAGE_DIR: Path = Path("./data/uploads")
     MAX_UPLOAD_MB: int = 20
+    MAX_BATCH_FILES: int = 200
+    MAX_BATCH_MB: int = 500
+    MAX_PDF_PAGES: int = 30
+    PROCESS_TIMEOUT_SECONDS: int = 120
+    MIN_FREE_MB: int = 500
+    MAX_IMAGE_PIXELS: int = 40_000_000
     ALLOWED_EXTENSIONS: Annotated[tuple[str, ...], NoDecode] = (
         "pdf",
         "png",
@@ -41,10 +50,16 @@ class Settings(BaseSettings):
     LLM_CACHE_DIR: Path | None = None
 
     SECRET_KEY: str = ""
+    COOKIE_SECURE: bool = False
+    DEMO_MODE: bool = False
     LOG_LEVEL: str = "INFO"
 
     WORKER_THREADS: int = 2
     WORKER_POLL_INTERVAL_SECONDS: float = 0.5
+
+    WATCH_ENABLED: bool = False
+    WATCH_DIR: Path = Path("./data/watch")
+    WATCH_INTERVAL_SECONDS: float = 10.0
 
     GST_ALLOWED_RATES: Annotated[tuple[Decimal, ...], NoDecode] = (
         Decimal("0"),
@@ -213,3 +228,40 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return a cached Settings instance."""
     return Settings()
+
+
+def resolve_secret_key(settings: Settings, key_file: Path | None = None) -> str:
+    """Return SECRET_KEY from env, or generate and persist one in data/.secret_key."""
+    configured = settings.SECRET_KEY.strip()
+    if configured and configured != "replace-with-a-random-64-char-hex-secret":
+        return configured
+
+    target = key_file or Path("data/.secret_key")
+    if target.exists():
+        existing = target.read_text(encoding="utf-8").strip()
+        if existing:
+            return existing
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    generated = secrets.token_urlsafe(48)
+    target.write_text(generated, encoding="utf-8")
+    try:
+        os.chmod(target, 0o600)
+    except OSError:
+        pass
+    logging.getLogger(__name__).info(
+        "Generated new SECRET_KEY file at %s",
+        target,
+    )
+    return generated
+
+
+@lru_cache
+def get_app_version() -> str:
+    """Read application semantic version from the repository VERSION file."""
+    version_file = Path(__file__).resolve().parent.parent / "VERSION"
+    if version_file.exists():
+        text = version_file.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    return "0.1.0"

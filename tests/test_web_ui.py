@@ -96,6 +96,7 @@ def web_client(
             ]
         )
         db.commit()
+        admin_id = admin.id
 
     def _override_get_db() -> Generator[Session, None, None]:
         db = SessionFactory()
@@ -104,9 +105,15 @@ def web_client(
         finally:
             db.close()
 
+    def _as_admin(db: Session = Depends(get_db)) -> User:
+        user = db.get(User, admin_id)
+        assert user is not None
+        return user
+
     orig_factory = app.state.session_factory
     orig_settings = app.state.settings
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_current_user] = _as_admin
     app.state.session_factory = SessionFactory
     app.state.settings = test_settings
 
@@ -192,7 +199,7 @@ def test_inbox_empty_state_upload_mixed_files_and_invoice_detail(
     assert upload_resp.status_code == 200
     assert "accepted" in upload_resp.text
     assert "rejected" in upload_resp.text
-    assert "signature mismatch" in upload_resp.text
+    assert "not a PDF" in upload_resp.text
     assert "exceeds maximum size" in upload_resp.text
 
     # Background worker picks up the accepted UPLOADED document

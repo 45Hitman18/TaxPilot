@@ -382,6 +382,81 @@ def _classify_party_block(text_block: str) -> str | None:
     return None
 
 
+_PARTY_TRAILING_METADATA_RE = re.compile(
+    r"\s+(?:[il1]?nvoice\s*(?:date|no\.?|number)|dated?|place\s*of\s*supply|"
+    r"reverse\s*charge|gst[il1]n(?:/u[il1]n)?|state(?:\s*code)?)\s*[:\-].*$",
+    flags=re.IGNORECASE,
+)
+
+
+def _clean_party_name(raw: str | None) -> str | None:
+    """Strip OCR box-border artifacts and trailing right-column invoice metadata."""
+    if not raw:
+        return None
+    cleaned = _PARTY_TRAILING_METADATA_RE.sub("", raw).strip(" \t|;:,-_[]{}()~‘’“”'\"")
+    cleaned = re.sub(r"^(?:[1Il|\]\[}{.,;:'\"‘’“”]\s+)+(?=[A-Za-z])", "", cleaned)
+    cleaned = " ".join(cleaned.split())
+    return cleaned or None
+
+
+def _split_two_column_party_line(
+    line: str,
+    *,
+    client_name: str | None,
+) -> tuple[str | None, str | None]:
+    """Split a merged two-column OCR party line into (supplier_name, buyer_name)."""
+    cleaned = _clean_party_name(line)
+    if not cleaned:
+        return None, None
+    if client_name:
+        target = client_name.strip()
+        idx = cleaned.lower().find(target.lower())
+        if idx > 2:
+            left = _clean_party_name(cleaned[:idx])
+            right = _clean_party_name(cleaned[idx:])
+            if left and right:
+                return left, right
+        elif idx == 0 and len(cleaned) > len(target) + 2:
+            left = _clean_party_name(cleaned[: len(target)])
+            right = _clean_party_name(cleaned[len(target) :])
+            if left and right:
+                return right, left
+    return cleaned, None
+
+
+def _looks_like_gstin_or_non_name(line: str) -> bool:
+    """Return True if a line is a GSTIN token, label, or non-party metadata."""
+    cleaned = line.strip(" |;:-")
+    if not cleaned or len(cleaned) < 3:
+        return True
+    lower = cleaned.lower()
+    if re.fullmatch(r"[A-Za-z0-9]{13,17}", cleaned) and any(ch.isdigit() for ch in cleaned):
+        return True
+    if re.match(r"^[0-9]{2}[A-Za-z]{4,5}[0-9]{4}[A-Za-z0-9]{3,5}\b", cleaned):
+        return True
+    if any(
+        tok in lower
+        for tok in (
+            "gstin",
+            "tax invoice",
+            "original for",
+            "duplicate for",
+            "invoice no",
+            "inv. no",
+            "dated",
+            "place of supply",
+            "reverse charge",
+            "hsn/sac",
+            "sl.",
+            "sr.",
+        )
+    ):
+        return True
+    if lower.startswith(("state", "pan", "date", "phone", "tel", "email", "web")):
+        return True
+    return False
+
+
 def _extract_block_party_details(block_text: str) -> tuple[str | None, str | None, str | None]:
     """Extract (party_name, gstin_candidate, state_code) from a single party block."""
     lines = [line.strip() for line in block_text.splitlines() if line.strip()]
@@ -393,9 +468,9 @@ def _extract_block_party_details(block_text: str) -> tuple[str | None, str | Non
         lower = line.lower()
         if idx == 0 and any(m in lower for m in _BUYER_BLOCK_MARKERS + _SUPPLIER_BLOCK_MARKERS):
             after_colon = line.split(":", 1)[1].strip() if ":" in line else ""
-            if after_colon and "gstin" not in after_colon.lower():
+            if after_colon and not _looks_like_gstin_or_non_name(after_colon):
                 party_name = after_colon
-            elif idx + 1 < len(lines) and "gstin" not in lines[idx + 1].lower():
+            elif idx + 1 < len(lines) and not _looks_like_gstin_or_non_name(lines[idx + 1]):
                 party_name = lines[idx + 1]
 
         gstin_match = re.search(
@@ -417,12 +492,7 @@ def _extract_block_party_details(block_text: str) -> tuple[str | None, str | Non
     if party_name is None:
         for line in lines:
             lower = line.lower()
-            if (
-                "gstin" in lower
-                or lower.startswith("state")
-                or "tax invoice" in lower
-                or lower.startswith("invoice ")
-            ):
+            if _looks_like_gstin_or_non_name(line):
                 continue
             if any(m in lower for m in _BUYER_BLOCK_MARKERS + _SUPPLIER_BLOCK_MARKERS):
                 continue
@@ -573,20 +643,28 @@ def _extract_parties(
 
     if supplier_name is None:
         sup_block_match = re.search(
-            r"(?:Supplier|Billed\s*From|Vendor|Sold\s*By)[^\n]*\n([^\n]+)",
+            r"(?:Supplier|Billed\s*From|Vendor|Sold\s*By)(?!\s*GST[Il1]N)[^\n]*\n+\s*([^\n]+)",
             text,
             flags=re.IGNORECASE,
         )
         if sup_block_match:
-            supplier_name = _clean_text(sup_block_match.group(1))
-        else:
+            cand_line = sup_block_match.group(1)
+            if not _looks_like_gstin_or_non_name(cand_line):
+                left, right = _split_two_column_party_line(
+                    cand_line,
+                    client_name=hints.client_name if hints else None,
+                )
+                supplier_name = left
+                if buyer_name is None and right:
+                    buyer_name = right
+        if supplier_name is None:
             for line in text.splitlines():
-                stripped = line.strip(" |;:")
-                if not stripped or "tax invoice" in stripped.lower():
+                stripped = _clean_party_name(line) or ""
+                if _looks_like_gstin_or_non_name(stripped):
                     continue
                 if any(
                     k in stripped.lower()
-                    for k in ("invoice no", "gstin", "buyer", "billed to", "date")
+                    for k in ("buyer", "billed to", "bill to", "recipient")
                 ):
                     continue
                 supplier_name = stripped
@@ -594,14 +672,23 @@ def _extract_parties(
 
     if buyer_name is None:
         buy_block_match = re.search(
-            r"(?:Buyer|Billed\s*To|Bill\s*To|Recipient)[^\n]*\n([^\n]+)",
+            r"(?:Buyer|Billed\s*To|Bill\s*To|Recipient)(?!\s*GST[Il1]N)[^\n]*\n+\s*([^\n]+)",
             text,
             flags=re.IGNORECASE,
         )
         if buy_block_match:
-            buyer_name = _clean_text(buy_block_match.group(1))
-        elif hints and hints.client_name:
+            cand_line = buy_block_match.group(1)
+            if not _looks_like_gstin_or_non_name(cand_line):
+                left, right = _split_two_column_party_line(
+                    cand_line,
+                    client_name=hints.client_name if hints else None,
+                )
+                buyer_name = right or left
+        if buyer_name is None and hints and hints.client_name:
             buyer_name = hints.client_name
+
+    supplier_name = _clean_party_name(supplier_name)
+    buyer_name = _clean_party_name(buyer_name)
 
     supplier_gstin: str | None = None
     supplier_corrected_from: str | None = None
@@ -775,7 +862,7 @@ def _extract_lines_from_ocr_text(text: str) -> list[InvoiceLineExtraction]:
     # Anchor cleanly on: desc + HSN (4-8 digits) + qty (3 dec or int) + optional unit + numeric tail
     tail_anchor_re = re.compile(
         r"^(?P<head>.+?)\s+"
-        r"(?P<hsn>[0-9]{4,8})\s*[|.,:;'\"]*\s+"
+        r"(?P<hsn>[0-9$SOIl]{4,8})\s*[|.,:;'\"]*\s+"
         r"(?P<qty>[0-9OIl]+(?:[.,][0-9OIl]{1,3})?)\s*[|.,:;'\"]*\s*"
         r"(?:(?P<unit>[A-Za-z]{2,6})\b[|.,:;'\"]*\s+)?"
         r"(?P<nums>.+?)\s*$"
@@ -796,15 +883,16 @@ def _extract_lines_from_ocr_text(text: str) -> list[InvoiceLineExtraction]:
         ):
             break
 
-        cleaned_for_match = cleaned_line.replace("|", " ")
+        cleaned_for_match = re.sub(r"[\\|\]\)\}_;—]+", " ", cleaned_line)
+        cleaned_for_match = re.sub(r"(?<=\d)/", " ", cleaned_for_match)
         match = tail_anchor_re.match(cleaned_for_match)
         if not match:
             continue
 
         tail_clean = match.group("nums").replace("§", "5")
         raw_tokens = num_tok_re.findall(tail_clean)
-        # Only parse clean 4-column or 7-column GST numeric tails
-        if len(raw_tokens) not in (4, 7):
+        # Only parse clean 4-column, 6-column (omitted 0.00 IGST), or 7-column GST numeric tails
+        if len(raw_tokens) not in (4, 6, 7):
             continue
 
         # Normalize comma decimals inside OCR tokens (e.g. '2180,25' -> '2180.25')
@@ -815,6 +903,9 @@ def _extract_lines_from_ocr_text(text: str) -> list[InvoiceLineExtraction]:
 
         if len(vals) == 7:
             rate, taxable, gst_rate, cgst, sgst, igst, amount = vals
+        elif len(vals) == 6:
+            rate, taxable, gst_rate, cgst, sgst, amount = vals
+            igst = Decimal("0.00")
         else:
             rate, taxable, gst_rate, amount = vals
             cgst = sgst = igst = Decimal("0.00")
@@ -1145,7 +1236,7 @@ class RuleExtractor:
         inv_num_match = re.search(
             r"(?:Invoice\s*(?:No\.?|Number|#)|Inv\.?\s*No\.?|Bill\s*No\.?|Document\s*No\.?)"
             r"\s*[:\-]?\s*([A-Za-z0-9$][A-Za-z0-9/\-_\s$]{0,60}?)"
-            rf"(?=\s+(?:{_STOP_LABELS})\b|\n|$)",
+            rf"(?=\s+(?:{_STOP_LABELS})\b|[.\s]*\n|$)",
             clean_header_lines,
             flags=re.IGNORECASE,
         )

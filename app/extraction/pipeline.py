@@ -5,6 +5,8 @@ import re
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -266,70 +268,122 @@ def process_document(
             )
 
         is_pdf = mime_type.lower() == "application/pdf" or stored_path.suffix.lower() == ".pdf"
-        tables: list[list[list[str | None]]] = []
-        header_blocks: list[str] = []
-        ocr_confidence: Decimal | None = None
-        render_s = 0.0
-        preprocess_s = 0.0
-        ocr_s = 0.0
-        raw_text = ""
 
-        need_ocr = not is_pdf
-        if is_pdf:
-            t_pdf_start = time.perf_counter()
-            pdf_result = extract_pdf_text(stored_path)
-            render_s = time.perf_counter() - t_pdf_start
-            doc_page_count = pdf_result.page_count
-            if pdf_result.has_text_layer and (
-                not pdf_result.has_images or pdf_result.has_valid_gstin
-            ):
-                extraction_method = ExtractionMethod.TEXT
-                raw_text = pdf_result.text
-                tables = pdf_result.tables
-                header_blocks = pdf_result.header_blocks
-            else:
-                need_ocr = True
+        def _run_extraction_stage() -> tuple[
+            ExtractionMethod,
+            str,
+            Decimal | None,
+            int | None,
+            float,
+            float,
+            float,
+            float,
+            object,
+            str,
+            str | None,
+        ]:
+            nonlocal doc_page_count
+            tables: list[list[list[str | None]]] = []
+            header_blocks: list[str] = []
+            ocr_confidence: Decimal | None = None
+            render_s = 0.0
+            preprocess_s = 0.0
+            ocr_s = 0.0
+            raw_text = ""
+            extraction_method = ExtractionMethod.TEXT
 
-        if need_ocr:
-            extraction_method = ExtractionMethod.OCR
-            if ocr_handler is not None:
-                custom_res = ocr_handler(stored_path)
-                if isinstance(custom_res, OcrDocumentResult):
-                    raw_text = custom_res.text
-                    ocr_confidence = custom_res.mean_confidence
-                    doc_page_count = custom_res.page_count
-                    render_s = custom_res.render_seconds
-                    preprocess_s = custom_res.preprocess_seconds
-                    ocr_s = custom_res.ocr_seconds
+            need_ocr = not is_pdf
+            if is_pdf:
+                t_pdf_start = time.perf_counter()
+                pdf_result = extract_pdf_text(stored_path)
+                render_s = time.perf_counter() - t_pdf_start
+                doc_page_count = pdf_result.page_count
+                if pdf_result.has_text_layer and (
+                    not pdf_result.has_images or pdf_result.has_valid_gstin
+                ):
+                    extraction_method = ExtractionMethod.TEXT
+                    raw_text = pdf_result.text
+                    tables = pdf_result.tables
+                    header_blocks = pdf_result.header_blocks
                 else:
-                    raw_text, tables = custom_res
-                    doc_page_count = doc_page_count or 1
-            else:
-                ocr_res = extract_ocr_text(stored_path, settings=app_settings)
-                raw_text = ocr_res.text
-                ocr_confidence = ocr_res.mean_confidence
-                doc_page_count = ocr_res.page_count
-                render_s = ocr_res.render_seconds
-                preprocess_s = ocr_res.preprocess_seconds
-                ocr_s = ocr_res.ocr_seconds
+                    need_ocr = True
 
-        hints = ExtractionHints(
-            client_gstin=client_gstin,
-            client_name=client_name,
-            client_state_code=client_state_code,
-            filename=original_filename,
-            document_sha256=doc_sha256,
-            ocr_confidence=ocr_confidence,
-            tables=tables,
-            header_blocks=header_blocks,
+            if need_ocr:
+                extraction_method = ExtractionMethod.OCR
+                if ocr_handler is not None:
+                    custom_res = ocr_handler(stored_path)
+                    if isinstance(custom_res, OcrDocumentResult):
+                        raw_text = custom_res.text
+                        ocr_confidence = custom_res.mean_confidence
+                        doc_page_count = custom_res.page_count
+                        render_s = custom_res.render_seconds
+                        preprocess_s = custom_res.preprocess_seconds
+                        ocr_s = custom_res.ocr_seconds
+                    else:
+                        raw_text, tables = custom_res
+                        doc_page_count = doc_page_count or 1
+                else:
+                    ocr_res = extract_ocr_text(stored_path, settings=app_settings)
+                    raw_text = ocr_res.text
+                    ocr_confidence = ocr_res.mean_confidence
+                    doc_page_count = ocr_res.page_count
+                    render_s = ocr_res.render_seconds
+                    preprocess_s = ocr_res.preprocess_seconds
+                    ocr_s = ocr_res.ocr_seconds
+
+            hints = ExtractionHints(
+                client_gstin=client_gstin,
+                client_name=client_name,
+                client_state_code=client_state_code,
+                filename=original_filename,
+                document_sha256=doc_sha256,
+                ocr_confidence=ocr_confidence,
+                tables=tables,
+                header_blocks=header_blocks,
+            )
+
+            t_extract_start = time.perf_counter()
+            active_extractor = extractor or build_extractor(app_settings)
+            extraction = active_extractor.extract(raw_text, hints=hints)
+            extract_s = time.perf_counter() - t_extract_start
+            fallback_notice = getattr(active_extractor, "last_error", None)
+            return (
+                extraction_method,
+                raw_text,
+                ocr_confidence,
+                doc_page_count,
+                render_s,
+                preprocess_s,
+                ocr_s,
+                extract_s,
+                extraction,
+                active_extractor.name,
+                fallback_notice,
+            )
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(_run_extraction_stage)
+            (
+                extraction_method,
+                raw_text,
+                ocr_confidence,
+                doc_page_count,
+                render_s,
+                preprocess_s,
+                ocr_s,
+                extract_s,
+                extraction,
+                extractor_name,
+                fallback_notice,
+            ) = future.result(timeout=app_settings.PROCESS_TIMEOUT_SECONDS)
+
+    except FuturesTimeoutError:
+        logger.error(
+            "Processing timed out after %ds for document_id=%d",
+            app_settings.PROCESS_TIMEOUT_SECONDS,
+            document_id,
         )
-
-        t_extract_start = time.perf_counter()
-        active_extractor = extractor or build_extractor(app_settings)
-        extraction = active_extractor.extract(raw_text, hints=hints)
-        extract_s = time.perf_counter() - t_extract_start
-        fallback_notice = getattr(active_extractor, "last_error", None)
-
+        return _mark_document_failed(session_factory, document_id, "Processing took too long")
     except TesseractUnavailableError as exc:
         logger.error("OCR unavailable for document_id=%d: %s", document_id, exc)
         return _mark_document_failed(session_factory, document_id, str(exc))
@@ -360,7 +414,7 @@ def process_document(
                     fy=fy,
                     extraction=extraction,
                     extraction_method=extraction_method,
-                    extractor_name=active_extractor.name,
+                    extractor_name=extractor_name,
                     raw_text=raw_text,
                     ocr_confidence=ocr_confidence,
                 )

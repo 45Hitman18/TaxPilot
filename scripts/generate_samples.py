@@ -35,6 +35,8 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--output-dir",
+        "--out",
+        dest="output_dir",
         type=Path,
         default=REPO_ROOT / "sample_data",
         help="Target output directory (default: sample_data).",

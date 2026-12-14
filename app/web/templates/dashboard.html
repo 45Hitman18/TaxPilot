@@ -85,6 +85,7 @@
     <div class="meta-pills">
       <span class="meta-pill">DB: {{ "OK" if db_ok else "Error" }}</span>
       <span class="meta-pill">Worker: {{ "Running" if worker_ok else "Idle" }}</span>
+      <span class="meta-pill">Watch: {{ "Enabled (" ~ watch_files_waiting ~ " waiting)" if watch_enabled else "Disabled" }}</span>
       <span class="meta-pill">Extractor: {{ llm_provider }}</span>
       <a href="/health/ui" class="meta-pill">System Health &rarr;</a>
     </div>
@@ -160,9 +161,7 @@
           <span class="mono">{{ r.code }}</span>
           <span class="mono">{{ r.count }}</span>
         </div>
-        <div class="progress-bar">
-          <div class="progress-bar-fill" style="width: {{ r.pct }}%;"></div>
-        </div>
+        <progress class="progress-bar" value="{{ r.pct }}" max="100"></progress>
       </div>
       {% endfor %}
     </div>

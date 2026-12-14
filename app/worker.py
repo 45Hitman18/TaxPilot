@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -42,6 +43,14 @@ class DocumentWorker:
         self._active_count = 0
         self._threads: list[threading.Thread] = []
         self._started = False
+        self._last_heartbeat: datetime | None = None
+        self._last_recovery_monotonic: float = 0.0
+
+    @property
+    def last_heartbeat(self) -> datetime | None:
+        """Return UTC timestamp of the worker's most recent heartbeat."""
+        with self._state_lock:
+            return self._last_heartbeat
 
     @property
     def is_running(self) -> bool:
@@ -61,6 +70,8 @@ class DocumentWorker:
                 return
             if recover_stale_processing:
                 self._requeue_stale_processing()
+            self._last_heartbeat = datetime.now(UTC)
+            self._last_recovery_monotonic = time.monotonic()
             self._stop_event.clear()
             self._wake_event.clear()
             self._threads = []
@@ -109,7 +120,14 @@ class DocumentWorker:
         self._wake_event.set()
 
     def _requeue_stale_processing(self) -> int:
-        """Reset any interrupted PROCESSING rows back to UPLOADED on startup."""
+        """Reset interrupted PROCESSING rows on startup (or fail on second stuck recovery)."""
+        return self.recover_stuck_processing(ignore_age=True)
+
+    def recover_stuck_processing(self, *, ignore_age: bool = False) -> int:
+        """Recover documents stuck in PROCESSING past PROCESS_TIMEOUT_SECONDS + 30s."""
+        timeout_margin = max(1, int(self._settings.PROCESS_TIMEOUT_SECONDS)) + 30
+        cutoff = datetime.now(UTC) - timedelta(seconds=timeout_margin)
+
         with _DB_WRITE_LOCK:
             with self._session_factory() as db:
                 stale_docs = list(
@@ -119,8 +137,38 @@ class DocumentWorker:
                         .order_by(Document.created_at.asc(), Document.id.asc())
                     ).all()
                 )
+                recovered = 0
                 for doc in stale_docs:
-                    doc.status = DocumentStatus.UPLOADED
+                    if not ignore_age and doc.updated_at is not None:
+                        updated = (
+                            doc.updated_at
+                            if doc.updated_at.tzinfo is not None
+                            else doc.updated_at.replace(tzinfo=UTC)
+                        )
+                        if updated > cutoff:
+                            continue
+
+                    prior_recoveries = int(
+                        db.scalar(
+                            select(func.count(AuditLog.id)).where(
+                                AuditLog.entity_type == "document",
+                                AuditLog.entity_id == str(doc.id),
+                                AuditLog.field == "stuck_recovery",
+                            )
+                        )
+                        or 0
+                    )
+                    if prior_recoveries >= 1:
+                        doc.status = DocumentStatus.FAILED
+                        doc.error_message = (
+                            "Processing took too long and failed after automatic recovery."
+                        )
+                        new_val = "failed"
+                    else:
+                        doc.status = DocumentStatus.UPLOADED
+                        doc.error_message = None
+                        new_val = "uploaded (retry 1)"
+
                     db.add(
                         AuditLog(
                             user_id=None,
@@ -128,18 +176,20 @@ class DocumentWorker:
                             entity_type="document",
                             entity_id=str(doc.id),
                             action=AuditAction.UPDATE,
-                            field="status",
+                            field="stuck_recovery",
                             old_value=DocumentStatus.PROCESSING.value,
-                            new_value=DocumentStatus.UPLOADED.value,
+                            new_value=new_val,
                         )
                     )
-                if stale_docs:
+                    recovered += 1
+
+                if recovered:
                     db.commit()
-                    logger.info(
-                        "Re-queued %d interrupted PROCESSING document(s) back to UPLOADED",
-                        len(stale_docs),
+                    logger.warning(
+                        "Recovered %d stuck PROCESSING document(s)",
+                        recovered,
                     )
-                return len(stale_docs)
+                return recovered
 
     def _claim_next_document(self) -> int | None:
         """Atomically claim the oldest UPLOADED document as PROCESSING."""
@@ -200,6 +250,18 @@ class DocumentWorker:
     def _worker_loop(self) -> None:
         """Poll for UPLOADED documents until shutdown is requested."""
         while not self._stop_event.is_set():
+            with self._state_lock:
+                self._last_heartbeat = datetime.now(UTC)
+                should_recover = (time.monotonic() - self._last_recovery_monotonic) >= 60.0
+                if should_recover:
+                    self._last_recovery_monotonic = time.monotonic()
+
+            if should_recover:
+                try:
+                    self.recover_stuck_processing(ignore_age=False)
+                except Exception:
+                    logger.exception("Stuck-document recovery check failed")
+
             self._wake_event.clear()
             did_work = self.process_once()
             if did_work:

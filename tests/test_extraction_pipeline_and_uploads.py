@@ -226,7 +226,7 @@ async def test_upload_validation_storage_and_pipeline_execution(
     # 1. Magic-byte mismatch rejected
     with SessionFactory() as db:
         fake_pdf = UploadFile(filename="../../evil.pdf", file=BytesIO(b"NOT_A_PDF_HEADER"))
-        with pytest.raises(UploadValidationError, match="signature mismatch"):
+        with pytest.raises(UploadValidationError, match="not a PDF"):
             await ingest_uploads(
                 db,
                 client_id=client_id,

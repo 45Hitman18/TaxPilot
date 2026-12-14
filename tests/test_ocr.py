@@ -164,13 +164,19 @@ def test_psm6_falls_back_to_psm4_and_joins_multipage_with_markers(
 
     calls: list[str] = []
 
-    def _fake_string(_img, lang: str = "eng", config: str = "") -> str:
+    def _fake_string(_img, lang: str = "eng", config: str = "", timeout: int = 60) -> str:
         calls.append(config)
         if config == "--psm 6":
             return "short"  # < 100 chars triggers --psm 4 fallback
         return "TAX INVOICE " + ("X" * 120)
 
-    def _fake_data(_img, lang: str = "eng", config: str = "", output_type=None) -> dict[str, list]:
+    def _fake_data(
+        _img,
+        lang: str = "eng",
+        config: str = "",
+        output_type=None,
+        timeout: int = 60,
+    ) -> dict[str, list]:
         return {"text": ["TAX", "", "INVOICE"], "conf": ["91", "-1", "85"]}
 
     monkeypatch.setattr("app.extraction.ocr.pytesseract.image_to_string", _fake_string)
@@ -185,6 +191,7 @@ def test_psm6_falls_back_to_psm4_and_joins_multipage_with_markers(
     assert "--psm 6" in calls and "--psm 4" in calls
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not _tesseract_available(), reason="Tesseract binary not installed on host")
 def test_ocr_on_5_scanned_pdfs_and_5_photos_from_manifest(
     ocr_db: tuple[sessionmaker[Session], Settings],

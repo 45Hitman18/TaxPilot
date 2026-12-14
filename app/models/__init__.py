@@ -15,7 +15,14 @@ from app.models.enums import (
 )
 from app.models.export import Export, resolve_export_path
 from app.models.invoice import Invoice, InvoiceLine, ValidationResult
-from app.models.user import Client, ClientMember, ClientSettings, FinancialYear, User
+from app.models.user import (
+    Client,
+    ClientMember,
+    ClientSettings,
+    FinancialYear,
+    LoginAttempt,
+    User,
+)
 
 __all__ = [
     "AuditAction",
@@ -34,6 +41,7 @@ __all__ = [
     "Invoice",
     "InvoiceLine",
     "InvoiceStatus",
+    "LoginAttempt",
     "User",
     "UserRole",
     "ValidationResult",

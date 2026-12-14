@@ -206,16 +206,20 @@ def _run_tesseract_page(
     processed: Image.Image,
     *,
     psm: int,
+    timeout_seconds: int = 60,
 ) -> tuple[str, Decimal]:
     """Run Tesseract image_to_string and image_to_data for a single PSM mode."""
     config = f"--psm {psm}"
     try:
-        text = pytesseract.image_to_string(processed, lang="eng", config=config)
+        text = pytesseract.image_to_string(
+            processed, lang="eng", config=config, timeout=timeout_seconds
+        )
         data = pytesseract.image_to_data(
             processed,
             lang="eng",
             config=config,
             output_type=Output.DICT,
+            timeout=timeout_seconds,
         )
     except (pytesseract.TesseractNotFoundError, FileNotFoundError, OSError) as exc:
         raise TesseractUnavailableError(TESSERACT_MISSING_MESSAGE) from exc

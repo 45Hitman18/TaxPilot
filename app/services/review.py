@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy import case, func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -18,7 +18,6 @@ from app.gst.state_codes import GST_STATE_CODES, resolve_state_code
 from app.models import (
     AuditAction,
     AuditLog,
-    Document,
     DocumentStatus,
     Invoice,
     InvoiceLine,
@@ -27,12 +26,13 @@ from app.models import (
     ValidationResult,
     ValidationSeverity,
 )
+from app.services.audit import audited
 from app.validation.duplicates import (
     capture_duplicate_scope,
     recheck_duplicates_after_edit,
     revalidate_invoice,
 )
-from app.web.auth import get_scoped_invoice
+from app.web.auth import get_next_in_queue_invoice, get_scoped_invoice
 
 logger = logging.getLogger(__name__)
 
@@ -279,6 +279,7 @@ def _convert_line_field(field: str, value: object) -> object:
     return stripped or None
 
 
+@audited(action=AuditAction.UPDATE)
 def update_invoice_field(
     db: Session,
     invoice_id: int,
@@ -344,6 +345,7 @@ def update_invoice_field(
     return invoice
 
 
+@audited(action=AuditAction.UPDATE)
 def update_line(
     db: Session,
     invoice_id: int,
@@ -388,6 +390,7 @@ def update_line(
     return line
 
 
+@audited(action=AuditAction.CREATE)
 def add_line(
     db: Session,
     invoice_id: int,
@@ -453,6 +456,7 @@ def add_line(
     return line
 
 
+@audited(action=AuditAction.UPDATE)
 def delete_line(
     db: Session,
     invoice_id: int,
@@ -500,6 +504,7 @@ def delete_line(
     db.commit()
 
 
+@audited(action=AuditAction.APPROVE)
 def approve_invoice(
     db: Session,
     invoice_id: int,
@@ -571,6 +576,7 @@ def approve_invoice(
     return invoice
 
 
+@audited(action=AuditAction.REJECT)
 def reject_invoice(
     db: Session,
     invoice_id: int,
@@ -615,6 +621,7 @@ def reject_invoice(
     return invoice
 
 
+@audited(action=AuditAction.UPDATE)
 def reopen_invoice(
     db: Session,
     invoice_id: int,
@@ -691,6 +698,7 @@ def reopen_invoice(
     return invoice
 
 
+@audited(action=AuditAction.APPROVE)
 def bulk_approve(
     db: Session,
     invoice_ids: Sequence[int],
@@ -776,26 +784,4 @@ def bulk_approve(
 
 def next_in_queue(db: Session, invoice_id: int, user: User) -> Invoice | None:
     """Return the next needs_review invoice for the same client (errors desc, upload asc)."""
-    current = get_scoped_invoice(db, user, invoice_id)
-    error_count_expr = func.coalesce(
-        func.sum(
-            case(
-                (ValidationResult.severity == ValidationSeverity.ERROR, 1),
-                else_=0,
-            )
-        ),
-        0,
-    )
-    stmt = (
-        select(Invoice)
-        .join(Document, Invoice.document_id == Document.id)
-        .outerjoin(ValidationResult, ValidationResult.invoice_id == Invoice.id)
-        .where(
-            Invoice.client_id == current.client_id,
-            Invoice.status == InvoiceStatus.NEEDS_REVIEW,
-            Invoice.id != current.id,
-        )
-        .group_by(Invoice.id, Document.created_at)
-        .order_by(error_count_expr.desc(), Document.created_at.asc(), Invoice.id.asc())
-    )
-    return db.scalar(stmt)
+    return get_next_in_queue_invoice(db, user, invoice_id)

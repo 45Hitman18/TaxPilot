@@ -1,6 +1,17 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "slow: heavy OCR/corpus tests (run with pytest -m slow)",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/web/templates/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
 
 [tool.ruff]
 target-version = "py311"

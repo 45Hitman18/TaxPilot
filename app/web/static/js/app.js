@@ -64,6 +64,58 @@
     if (evt.key === "Escape") closeAllModals();
   });
 
+  // Inject CSRF token into all non-GET forms automatically
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+  if (csrfToken) {
+    document.querySelectorAll('form[method="post" i]').forEach(function (form) {
+      if (!form.querySelector('input[name="csrf_token"]')) {
+        const hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = "csrf_token";
+        hidden.value = csrfToken;
+        form.appendChild(hidden);
+      }
+    });
+  }
+
+  // Client switcher navigation without inline onchange
+  document.querySelectorAll("[data-client-switch]").forEach(function (sel) {
+    sel.addEventListener("change", function () {
+      const section = sel.getAttribute("data-client-switch") || "inbox";
+      if (sel.value) {
+        window.location.href = "/clients/" + sel.value + "/" + section;
+      }
+    });
+  });
+
+  // Login password visibility toggle
+  const togglePwBtn = document.getElementById("toggle-pw-btn");
+  const pwInput = document.getElementById("login-password");
+  if (togglePwBtn && pwInput) {
+    togglePwBtn.addEventListener("click", function () {
+      const isPw = pwInput.type === "password";
+      pwInput.type = isPw ? "text" : "password";
+      togglePwBtn.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
+    });
+  }
+
+  // Inbox Export panel toggle
+  const toggleExportBtn = document.getElementById("toggle-export-btn");
+  const exportPanel = document.getElementById("export-panel");
+  if (toggleExportBtn && exportPanel) {
+    toggleExportBtn.addEventListener("click", function () {
+      exportPanel.hidden = !exportPanel.hidden;
+    });
+  }
+
+  // Print button without inline onclick
+  document.querySelectorAll("[data-print-trigger]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      window.print();
+    });
+  });
+
   // Prevent double-submit & show loading state
   document.querySelectorAll("form").forEach(function (form) {
     form.addEventListener("submit", function () {
@@ -75,14 +127,60 @@
     });
   });
 
-  // Review document viewer zoom & rotate controls
+  // Preserve focus across inline field saves (stay on error, advance on success)
+  const lastEditedKey = sessionStorage.getItem("tp_last_edited_field");
+  if (lastEditedKey) {
+    sessionStorage.removeItem("tp_last_edited_field");
+    const box = document.getElementById("field-" + lastEditedKey);
+    if (box) {
+      if (box.classList.contains("has-error")) {
+        const inp = box.querySelector('input[name="value"]');
+        if (inp) inp.focus();
+      } else {
+        const allInputs = Array.from(
+          document.querySelectorAll('.inline-edit-form input[name="value"]')
+        );
+        const curInp = box.querySelector('input[name="value"]');
+        const idx = curInp ? allInputs.indexOf(curInp) : -1;
+        const target = idx >= 0 && idx + 1 < allInputs.length ? allInputs[idx + 1] : curInp;
+        if (target) target.focus();
+      }
+    }
+  }
+
+  document.querySelectorAll(".inline-edit-form").forEach(function (editForm) {
+    editForm.addEventListener("submit", function () {
+      const fld = editForm.querySelector('input[name="field"]');
+      if (fld && fld.value) {
+        sessionStorage.setItem("tp_last_edited_field", fld.value);
+      }
+    });
+  });
+
+  // Surface HTMX network/server errors clearly instead of failing silently
+  document.body.addEventListener("htmx:responseError", function () {
+    window.showToast("Request failed. Reload the page and try again.", "error");
+  });
+  document.body.addEventListener("htmx:sendError", function () {
+    window.showToast("Network error: could not reach the server.", "error");
+  });
+
+  // Review document viewer zoom & rotate controls (preserve scroll center)
   const viewerImgs = document.querySelectorAll("[data-viewer-img]");
   let zoomPct = 100;
   let rotation = 0;
   function applyViewerTransform() {
     viewerImgs.forEach(function (img) {
+      const frame = img.closest(".preview-frame");
+      const prevW = frame ? frame.scrollWidth : 1;
+      const prevL = frame ? frame.scrollLeft : 0;
       img.style.width = zoomPct + "%";
+      img.style.maxWidth = zoomPct > 100 ? "none" : "100%";
+      img.style.transformOrigin = "center center";
       img.style.transform = "rotate(" + rotation + "deg)";
+      if (frame && prevW > 0) {
+        frame.scrollLeft = (prevL / prevW) * frame.scrollWidth;
+      }
     });
   }
   document.querySelectorAll("[data-zoom]").forEach(function (btn) {

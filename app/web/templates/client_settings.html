@@ -21,6 +21,14 @@
 {% endif %}
 
 <section class="card">
+  <h2>Watched Folder Intake</h2>
+  <p class="subtitle">
+    Drop folder for this client: <code class="mono">{{ watch_folder_path }}</code>
+    · Status: <strong>{{ "Enabled" if watch_enabled else "Disabled (set WATCH_ENABLED=true in .env)" }}</strong>
+  </p>
+</section>
+
+<section class="card">
   <h2>Tally Voucher &amp; Ledger Mapping</h2>
   <form method="post" action="/clients/{{ current_client.id }}/settings" class="form-grid" data-warn-unsaved>
     <label>

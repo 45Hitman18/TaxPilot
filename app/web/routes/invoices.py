@@ -7,13 +7,21 @@ from pathlib import Path
 import pypdfium2 as pdfium
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from PIL import Image
+from PIL import Image, ImageOps
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.gst.state_codes import state_name_of
-from app.models import Invoice, InvoiceStatus, User, ValidationResult, ValidationSeverity
+from app.models import (
+    AuditAction,
+    AuditLog,
+    DocumentStatus,
+    InvoiceStatus,
+    User,
+    ValidationResult,
+    ValidationSeverity,
+)
 from app.services.review import (
     ConflictError,
     ReviewValidationError,
@@ -25,10 +33,15 @@ from app.services.review import (
     update_invoice_field,
 )
 from app.web.auth import (
+    audit_admin_client_access,
+    count_document_manual_retries,
     get_accessible_clients,
     get_current_user,
+    get_next_review_invoice,
+    get_scoped_document,
     get_scoped_invoice,
     require_client_access,
+    validate_safe_stored_path,
 )
 
 router = APIRouter()
@@ -149,20 +162,7 @@ def client_review_entry(
 ):
     """Open the top invoice needing review for a client, or render an empty queue state."""
     client = require_client_access(db, user, client_id)
-    target = db.scalar(
-        select(Invoice)
-        .where(
-            Invoice.client_id == client.id,
-            Invoice.status == InvoiceStatus.NEEDS_REVIEW,
-        )
-        .order_by(Invoice.id.asc())
-    )
-    if target is None:
-        target = db.scalar(
-            select(Invoice)
-            .where(Invoice.client_id == client.id)
-            .order_by(Invoice.id.desc())
-        )
+    target = get_next_review_invoice(db, user, client.id)
     if target is not None:
         return RedirectResponse(url=f"/invoices/{target.id}", status_code=303)
 
@@ -189,6 +189,8 @@ def invoice_detail(
     user: User = Depends(get_current_user),
 ) -> HTMLResponse:
     """Render two-column invoice preview and editable header/line/validation details."""
+    inv = get_scoped_invoice(db, user, invoice_id)
+    audit_admin_client_access(db, user, inv.client_id, resource=f"invoice:{inv.id}")
     return _render_invoice_detail(request, db, user, invoice_id, flash_msg=msg)
 
 
@@ -325,6 +327,7 @@ def bulk_approve_route(
     user: User = Depends(get_current_user),
 ) -> RedirectResponse:
     """Bulk-approve clean invoices (zero errors and zero warnings) for a client."""
+    require_client_access(db, user, client_id)
     if invoice_ids:
         bulk_approve(db, invoice_ids, user)
     return RedirectResponse(url=f"/clients/{client_id}/inbox", status_code=303)
@@ -340,7 +343,8 @@ def invoice_preview(
     """Serve a client-scoped PNG preview of a PDF page or the uploaded image."""
     invoice = get_scoped_invoice(db, user, invoice_id)
     document = invoice.document
-    file_path = Path(document.stored_path)
+    file_path = validate_safe_stored_path(document.stored_path)
+    no_cache_headers = {"Cache-Control": "private, no-store"}
 
     if not file_path.exists():
         raise HTTPException(
@@ -374,13 +378,96 @@ def invoice_preview(
 
         buf = BytesIO()
         pil_image.save(buf, format="PNG")
-        return Response(content=buf.getvalue(), media_type="image/png")
+        return Response(
+            content=buf.getvalue(),
+            media_type="image/png",
+            headers=no_cache_headers,
+        )
 
-    suffix = file_path.suffix.lower()
-    if suffix in (".tif", ".tiff"):
-        with Image.open(file_path) as img:
-            buf = BytesIO()
-            img.convert("RGB").save(buf, format="PNG")
-        return Response(content=buf.getvalue(), media_type="image/png")
+    # Strip EXIF/GPS metadata and cap preview dimensions for all image types
+    with Image.open(file_path) as img:
+        clean_img = ImageOps.exif_transpose(img).convert("RGB")
+        clean_img.thumbnail((2000, 2000))
+        buf = BytesIO()
+        clean_img.save(buf, format="PNG")
+    return Response(
+        content=buf.getvalue(),
+        media_type="image/png",
+        headers=no_cache_headers,
+    )
 
-    return Response(content=file_path.read_bytes(), media_type=document.mime_type)
+
+@router.get("/invoices/{invoice_id}/download")
+def invoice_download_original(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Response:
+    """Stream the original uploaded file for an authorized invoice."""
+    invoice = get_scoped_invoice(db, user, invoice_id)
+    document = invoice.document
+    file_path = validate_safe_stored_path(document.stored_path)
+    if not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Original file missing for invoice_id={invoice_id}.",
+        )
+    safe_name = Path(document.original_filename).name or f"invoice_{invoice_id}"
+    return Response(
+        content=file_path.read_bytes(),
+        media_type=document.mime_type,
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f'attachment; filename="{safe_name}"',
+        },
+    )
+
+
+@router.post("/documents/{document_id}/retry")
+def retry_failed_document(
+    request: Request,
+    document_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> RedirectResponse:
+    """Re-queue a failed document for processing (audited, max 3 manual retries)."""
+    document = get_scoped_document(db, user, document_id)
+    if document.status != DocumentStatus.FAILED:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Cannot retry document {document_id}: expected status 'failed', "
+                f"got '{document.status.value}'."
+            ),
+        )
+    prior_retries = count_document_manual_retries(db, document.id)
+    if prior_retries >= 3:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Retry limit reached for document {document_id}: "
+                "maximum 3 manual retries allowed."
+            ),
+        )
+
+    document.status = DocumentStatus.UPLOADED
+    document.error_message = None
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            client_id=document.client_id,
+            entity_type="document",
+            entity_id=str(document.id),
+            action=AuditAction.UPDATE,
+            field="manual_retry",
+            old_value="failed",
+            new_value=f"uploaded (attempt {prior_retries + 1}/3)",
+        )
+    )
+    db.commit()
+
+    worker = getattr(request.app.state, "worker", None)
+    if worker is not None:
+        worker.notify()
+
+    return RedirectResponse(url=f"/clients/{document.client_id}/inbox", status_code=303)

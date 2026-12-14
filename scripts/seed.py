@@ -6,6 +6,7 @@ Reads demo passwords from environment variables:
 """
 
 import os
+import secrets
 import sys
 from datetime import date
 from pathlib import Path
@@ -32,6 +33,8 @@ from app.models import (  # noqa: E402
 
 DEFAULT_ADMIN_PASSWORD = "DemoAdmin#2026"
 DEFAULT_STAFF_PASSWORD = "DemoStaff#2026"
+WATCH_FOLDER_SYSTEM_EMAIL = "watched-folder@system.local"
+WATCH_FOLDER_SYSTEM_NAME = "Watched folder"
 
 SEED_CLIENTS: tuple[dict[str, str], ...] = (
     {
@@ -152,36 +155,56 @@ def _ensure_client_settings(db: Session, *, client: Client) -> ClientSettings:
     return settings_row
 
 
-def seed_database(db: Session) -> dict[str, object]:
-    """Idempotently seed demo users, clients, memberships, and FY 2026-27."""
-    admin_password = os.getenv("SEED_ADMIN_PASSWORD") or DEFAULT_ADMIN_PASSWORD
-    staff_password = os.getenv("SEED_STAFF_PASSWORD") or DEFAULT_STAFF_PASSWORD
+def seed_database(db: Session, *, demo_mode: bool | None = None) -> dict[str, object]:
+    """Idempotently seed clients, FY 2026-27, and users (demo only if DEMO_MODE=true)."""
+    if demo_mode is None:
+        demo_mode = os.getenv("DEMO_MODE", "").strip().lower() in {"1", "true", "yes"}
+
+    env_admin_email = (os.getenv("SEED_ADMIN_EMAIL") or "").strip().lower()
+    env_admin_password = os.getenv("SEED_ADMIN_PASSWORD") or ""
     hasher = PasswordHasher()
 
-    admin = _get_or_create_user(
-        db,
-        email="admin@demo.local",
-        full_name="Firm Administrator",
-        password=admin_password,
-        role=UserRole.ADMIN,
-        hasher=hasher,
-    )
-    staff_west = _get_or_create_user(
-        db,
-        email="staff.west@demo.local",
-        full_name="Asha Patel (Staff - West)",
-        password=staff_password,
-        role=UserRole.STAFF,
-        hasher=hasher,
-    )
-    staff_south = _get_or_create_user(
-        db,
-        email="staff.south@demo.local",
-        full_name="Rohan Rao (Staff - South)",
-        password=staff_password,
-        role=UserRole.STAFF,
-        hasher=hasher,
-    )
+    admin: User | None = None
+    staff_west: User | None = None
+    staff_south: User | None = None
+
+    if env_admin_email and env_admin_password:
+        admin = _get_or_create_user(
+            db,
+            email=env_admin_email,
+            full_name="Firm Administrator",
+            password=env_admin_password,
+            role=UserRole.ADMIN,
+            hasher=hasher,
+        )
+    elif demo_mode:
+        admin = _get_or_create_user(
+            db,
+            email="admin@demo.local",
+            full_name="Firm Administrator",
+            password=DEFAULT_ADMIN_PASSWORD,
+            role=UserRole.ADMIN,
+            hasher=hasher,
+        )
+
+    if demo_mode:
+        staff_password = os.getenv("SEED_STAFF_PASSWORD") or DEFAULT_STAFF_PASSWORD
+        staff_west = _get_or_create_user(
+            db,
+            email="staff.west@demo.local",
+            full_name="Asha Patel (Staff - West)",
+            password=staff_password,
+            role=UserRole.STAFF,
+            hasher=hasher,
+        )
+        staff_south = _get_or_create_user(
+            db,
+            email="staff.south@demo.local",
+            full_name="Rohan Rao (Staff - South)",
+            password=staff_password,
+            role=UserRole.STAFF,
+            hasher=hasher,
+        )
 
     clients: list[Client] = []
     for spec in SEED_CLIENTS:
@@ -197,34 +220,64 @@ def seed_database(db: Session) -> dict[str, object]:
 
     # Disjoint per-client isolation for the two staff accounts:
     # staff.west -> Gujarat (24) & Maharashtra (27); staff.south -> Karnataka (29)
-    _ensure_membership(db, user_id=staff_west.id, client_id=clients[0].id)
-    _ensure_membership(db, user_id=staff_west.id, client_id=clients[1].id)
-    _ensure_membership(db, user_id=staff_south.id, client_id=clients[2].id)
+    if staff_west is not None:
+        _ensure_membership(db, user_id=staff_west.id, client_id=clients[0].id)
+        _ensure_membership(db, user_id=staff_west.id, client_id=clients[1].id)
+    if staff_south is not None:
+        _ensure_membership(db, user_id=staff_south.id, client_id=clients[2].id)
+
+    # Ensure the non-interactive system user for watched-folder intake exists
+    watch_user = db.scalar(select(User).where(User.email == WATCH_FOLDER_SYSTEM_EMAIL))
+    if watch_user is None:
+        watch_user = User(
+            email=WATCH_FOLDER_SYSTEM_EMAIL,
+            full_name=WATCH_FOLDER_SYSTEM_NAME,
+            password_hash=hasher.hash(secrets.token_urlsafe(32)),
+            role=UserRole.STAFF,
+            is_active=False,
+        )
+        db.add(watch_user)
+        db.flush()
 
     db.commit()
 
-    return {
-        "logins": [
+    logins: list[dict[str, str]] = []
+    if admin is not None:
+        pw_used = (
+            env_admin_password
+            if (env_admin_email and env_admin_password)
+            else DEFAULT_ADMIN_PASSWORD
+        )
+        logins.append(
             {
                 "email": admin.email,
-                "password": admin_password,
+                "password": pw_used,
                 "role": admin.role.value,
                 "clients": "All clients (admin)",
-            },
+            }
+        )
+    if staff_west is not None:
+        logins.append(
             {
                 "email": staff_west.email,
                 "password": staff_password,
                 "role": staff_west.role.value,
                 "clients": f"{clients[0].name} ({clients[0].state_code}), "
                 f"{clients[1].name} ({clients[1].state_code})",
-            },
+            }
+        )
+    if staff_south is not None:
+        logins.append(
             {
                 "email": staff_south.email,
                 "password": staff_password,
                 "role": staff_south.role.value,
                 "clients": f"{clients[2].name} ({clients[2].state_code})",
-            },
-        ],
+            }
+        )
+
+    return {
+        "logins": logins,
         "clients": clients,
     }
 

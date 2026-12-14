@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ request.state.csrf_token if request and request.state and request.state.csrf_token is defined else '' }}">
   <link rel="icon" href="data:,">
   <title>{% block title %}GST Invoice Inbox — TaxPilot{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/tokens.css">
@@ -13,7 +14,7 @@
   <script src="/static/htmx.min.js" defer></script>
   <script src="/static/js/app.js" defer></script>
 </head>
-<body>
+<body hx-headers='{"X-CSRF-Token": "{{ request.state.csrf_token if request and request.state and request.state.csrf_token is defined else '' }}"}'>
   <a href="#main-content" class="skip-link">Skip to content</a>
 
   <div class="app-shell">
@@ -46,7 +47,7 @@
           <label for="sidebar-client-select" class="label-caps">Active Client</label>
           <select id="sidebar-client-select"
                   aria-label="Switch client"
-                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/{{ switch_section }}';">
+                  data-client-switch="{{ switch_section }}">
             {% for c in clients %}
             <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
               {{ c.name }} ({{ c.state_code }})
@@ -114,11 +115,19 @@
             {{ icon('clients', 16) }}
             <span class="sidebar-label">Clients</span>
           </a>
+          {% if user and user.role.value == 'admin' %}
+          <a class="sidebar-link {% if active_nav == 'admin_users' %}active{% endif %}"
+             href="/admin/users"
+             {% if active_nav == 'admin_users' %}aria-current="page"{% endif %}>
+            {{ icon('user', 16) }}
+            <span class="sidebar-label">Users</span>
+          </a>
+          {% endif %}
         </nav>
       </div>
 
       <div class="sidebar-footer">
-        <span class="sidebar-footer-text">TaxPilot v0.1.0</span>
+        <span class="sidebar-footer-text">TaxPilot v{{ app_version }}</span>
         <a href="/health/ui" class="sidebar-link {% if active_nav == 'health' %}active{% endif %}" title="System health">
           {{ icon('health', 14) }}
           <span class="sidebar-label">Health</span>
@@ -146,7 +155,7 @@
           <select id="topbar-client-select"
                   class="topbar-client-select"
                   aria-label="Change client"
-                  onchange="if (this.value) window.location.href='/clients/' + this.value + '/{{ switch_section }}';">
+                  data-client-switch="{{ switch_section }}">
             {% for c in clients %}
             <option value="{{ c.id }}" {% if current_client and current_client.id == c.id %}selected{% endif %}>
               {{ c.name }} ({{ c.state_code }})
@@ -172,7 +181,10 @@
           {% if user %}
           <div class="user-menu">
             <span>{{ user.full_name }} ({{ user.role.value }})</span>
-            <a href="/login">Sign out</a>
+            <a href="/account/password">Password</a>
+            <form method="post" action="/logout" class="inline-action-form">
+              <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+            </form>
           </div>
           {% endif %}
         </div>

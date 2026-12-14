@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
+from app.config import Settings, get_settings
 from app.db import get_db
 from app.exports.csv_export import preview_csv_export
 from app.models import Document, DocumentStatus, User
-from app.services import UploadFileResult, ingest_uploads_per_file
+from app.services import UploadFileResult, client_watch_path, ingest_uploads_per_file
 from app.web.auth import (
     get_accessible_clients,
     get_current_user,
@@ -29,8 +30,10 @@ def _build_inbox_context(
     upload_results: list[UploadFileResult] | None = None,
     status_filter: str | None = None,
     search_query: str | None = None,
+    settings: Settings | None = None,
 ) -> dict[str, object]:
     """Build template context for a client's inbox page and partial table."""
+    app_settings = settings or get_settings()
     client = require_client_access(db, user, client_id)
     clients = get_accessible_clients(db, user)
     all_documents: list[Document] = list_client_documents(db, client.id)
@@ -71,6 +74,7 @@ def _build_inbox_context(
 
     exports = list_client_exports(db, user, client.id)
     export_preview = preview_csv_export(db, user, client.id)
+    watch_path = client_watch_path(app_settings.WATCH_DIR, client).as_posix()
     return {
         "user": user,
         "clients": clients,
@@ -78,6 +82,8 @@ def _build_inbox_context(
         "documents": filtered_docs,
         "exports": exports,
         "preview": export_preview,
+        "watch_folder_path": watch_path,
+        "watch_enabled": app_settings.WATCH_ENABLED,
         "status_counts": status_counts,
         "status_filter": clean_status,
         "search_query": (search_query or "").strip(),

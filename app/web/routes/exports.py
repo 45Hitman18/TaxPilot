@@ -54,8 +54,8 @@ def export_preview(
             start_date=parsed_start,
             end_date=parsed_end,
         )
-    except (ValueError, HTTPException) as exc:
-        error_message = exc.detail if isinstance(exc, HTTPException) else str(exc)
+    except ValueError as exc:
+        error_message = str(exc)
 
     return templates.TemplateResponse(
         request=request,

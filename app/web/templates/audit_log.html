@@ -1,23 +1,51 @@
 {% extends "base.html" %}
 {% from "macros/ui.html" import empty_state %}
-{% block title %}{{ current_client.name }} — Audit Log{% endblock %}
+{% block title %}{% if is_admin_view %}Firm-Wide Audit Log{% else %}{{ current_client.name }} — Audit Log{% endif %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{{ current_client.name }} — Audit Log</h1>
-    <div class="subtitle">Chronological record of every upload, edit, approval, rejection, and export.</div>
+    <h1>{% if is_admin_view %}Firm-Wide Audit Log{% else %}{{ current_client.name }} — Audit Log{% endif %}</h1>
+    <div class="subtitle">Chronological, hash-chained record of logins, uploads, edits, approvals, rejections, and exports.</div>
   </div>
-  <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+  <div class="header-actions">
+    <form method="post" action="{{ audit_base_url }}/verify" class="inline-action-form">
+      <button type="submit" class="btn btn-secondary">Verify integrity</button>
+    </form>
+    <a href="{{ audit_base_url }}/export.csv?user_id={{ filter_user_id or '' }}&action={{ filter_action }}&entity_type={{ filter_entity }}&field={{ filter_field }}&date_from={{ filter_date_from }}&date_to={{ filter_date_to }}" class="btn">Download CSV</a>
+    {% if not is_admin_view and current_client %}
+    <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary">Back to Inbox</a>
+    {% endif %}
+  </div>
 </div>
 
+{% if verify_result %}
+<div class="alert {% if verify_result.ok %}alert-success{% else %}alert-error{% endif %}">
+  <strong>{{ verify_result.message }}</strong>
+  {% if verify_result.reason %}<div>{{ verify_result.reason }}</div>{% endif %}
+  <div class="subtitle">
+    Honest note: SHA-256 hash chaining detects out-of-band tampering or row deletion,
+    but does not prevent a database owner with full SQL access from rewriting the entire chain.
+  </div>
+</div>
+{% endif %}
+
 <section class="card">
-  <form method="get" action="/clients/{{ current_client.id }}/audit-log" class="form-grid">
+  <form method="get" action="{{ audit_base_url }}" class="form-grid">
+    <div class="field-group">
+      <label for="audit-user">User</label>
+      <select id="audit-user" name="user_id">
+        <option value="">All users</option>
+        {% for u in audit_users %}
+        <option value="{{ u.id }}" {% if filter_user_id == u.id %}selected{% endif %}>{{ u.email }}</option>
+        {% endfor %}
+      </select>
+    </div>
     <div class="field-group">
       <label for="audit-action">Action</label>
       <select id="audit-action" name="action">
         <option value="">All actions</option>
-        {% for act in ['create', 'update', 'approve', 'reject', 'export', 'upload'] %}
+        {% for act in ['create', 'update', 'approve', 'reject', 'export', 'upload', 'login'] %}
         <option value="{{ act }}" {% if filter_action == act %}selected{% endif %}>{{ act }}</option>
         {% endfor %}
       </select>
@@ -26,13 +54,26 @@
       <label for="audit-entity">Entity</label>
       <select id="audit-entity" name="entity_type">
         <option value="">All entities</option>
-        {% for ent in ['invoice', 'invoice_line', 'document', 'export', 'client_settings'] %}
+        {% for ent in ['invoice', 'invoice_line', 'document', 'export', 'client_settings', 'client', 'user', 'audit_log'] %}
         <option value="{{ ent }}" {% if filter_entity == ent %}selected{% endif %}>{{ ent }}</option>
         {% endfor %}
       </select>
     </div>
+    <div class="field-group">
+      <label for="audit-field">Field</label>
+      <input id="audit-field" type="text" name="field" value="{{ filter_field }}" placeholder="e.g. supplier_gstin">
+    </div>
+    <div class="field-group">
+      <label for="audit-date-from">From Date</label>
+      <input id="audit-date-from" type="date" name="date_from" value="{{ filter_date_from }}">
+    </div>
+    <div class="field-group">
+      <label for="audit-date-to">To Date</label>
+      <input id="audit-date-to" type="date" name="date_to" value="{{ filter_date_to }}">
+    </div>
     <div class="upload-actions">
       <button type="submit" class="btn">Filter</button>
+      <a href="{{ audit_base_url }}" class="btn btn-secondary">Reset</a>
     </div>
   </form>
 </section>
@@ -45,6 +86,7 @@
         <tr>
           <th>Time</th>
           <th>User</th>
+          {% if is_admin_view %}<th>Client</th>{% endif %}
           <th>Entity</th>
           <th>Action</th>
           <th>Field</th>
@@ -56,7 +98,14 @@
         <tr>
           <td class="mono">{{ row.created_at|datetime_detail }}</td>
           <td>{{ row.user.email if row.user else "system" }}</td>
-          <td class="mono">{{ row.entity_type }} #{{ row.entity_id }}</td>
+          {% if is_admin_view %}<td>{{ row.client.name if row.client else "—" }}</td>{% endif %}
+          <td class="mono">
+            {{ row.entity_type }} #{{ row.entity_id }}
+            {% if row.id in invoice_links %}
+            {% set inv_id, inv_label = invoice_links[row.id] %}
+            <div><a href="/invoices/{{ inv_id }}">{{ inv_label }}</a></div>
+            {% endif %}
+          </td>
           <td>{{ row.action.value }}</td>
           <td class="mono">{{ row.field or "—" }}</td>
           <td class="mono">
@@ -69,6 +118,17 @@
       </tbody>
     </table>
   </div>
+  {% if total_pages > 1 %}
+  <div class="upload-actions">
+    {% if page > 1 %}
+    <a class="btn btn-secondary" href="{{ audit_base_url }}?page={{ page - 1 }}&user_id={{ filter_user_id or '' }}&action={{ filter_action }}&entity_type={{ filter_entity }}&field={{ filter_field }}&date_from={{ filter_date_from }}&date_to={{ filter_date_to }}">Previous</a>
+    {% endif %}
+    <span class="subtitle">Page {{ page }} of {{ total_pages }} ({{ total_count }} entries)</span>
+    {% if page < total_pages %}
+    <a class="btn btn-secondary" href="{{ audit_base_url }}?page={{ page + 1 }}&user_id={{ filter_user_id or '' }}&action={{ filter_action }}&entity_type={{ filter_entity }}&field={{ filter_field }}&date_from={{ filter_date_from }}&date_to={{ filter_date_to }}">Next</a>
+    {% endif %}
+  </div>
+  {% endif %}
   {% else %}
   {{ empty_state('audit', 'No audit entries found', 'No matching audit events were recorded for this filter.') }}
   {% endif %}

@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////app/data/gst_inbox.db
+      STORAGE_DIR: /app/data/uploads
+      WATCH_DIR: /app/data/watch
+      DEMO_MODE: "true"
+      LLM_PROVIDER: rule
+      WATCH_ENABLED: "true"
+      LOG_LEVEL: INFO
+    volumes:
+      - gst_data:/app/data
+      # Optional: mount a host folder for drag-and-drop watched-folder intake:
+      # - ./watch:/app/data/watch
+    restart: unless-stopped
+
+volumes:
+  gst_data:

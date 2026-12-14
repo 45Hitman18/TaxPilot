@@ -360,54 +360,38 @@ def test_delete_document_cascades_to_invoice_lines_and_validations(db_session: S
     assert db_session.scalar(select(func.count(ValidationResult.id))) == 0
 
 
-def test_delete_client_cascades_and_preserves_audit_log_with_null_client(
+def test_delete_client_blocked_when_audit_log_exists(
     db_session: Session,
 ) -> None:
-    """Verify deleting a Client removes scoped rows and sets audit_log.client_id to NULL."""
+    """Verify append-only audit_log trigger blocks deleting a Client referenced by audit_log."""
     graph = _create_sample_graph(db_session)
     client = db_session.get(Client, graph["client"].id)  # type: ignore[attr-defined]
     audit_id: int = graph["audit"].id  # type: ignore[attr-defined]
     assert client is not None
 
     db_session.delete(client)
-    db_session.commit()
-
-    assert db_session.scalar(select(func.count(ClientMember.user_id))) == 0
-    assert db_session.scalar(select(func.count(ClientSettings.client_id))) == 0
-    assert db_session.scalar(select(func.count(Export.id))) == 0
-    assert db_session.scalar(select(func.count(FinancialYear.id))) == 0
-    assert db_session.scalar(select(func.count(Document.id))) == 0
-    assert db_session.scalar(select(func.count(Invoice.id))) == 0
-    assert db_session.scalar(select(func.count(InvoiceLine.id))) == 0
-    assert db_session.scalar(select(func.count(ValidationResult.id))) == 0
+    with pytest.raises(IntegrityError, match="append-only"):
+        db_session.commit()
+    db_session.rollback()
 
     audit_row = db_session.get(AuditLog, audit_id)
     assert audit_row is not None
-    assert audit_row.client_id is None
+    assert audit_row.client_id == client.id
 
 
-def test_delete_user_cascades_memberships_and_nullifies_references(
+def test_delete_user_blocked_when_audit_log_exists(
     db_session: Session,
 ) -> None:
-    """Verify deleting a User removes ClientMember rows and nullifies uploader/approver/audit."""
+    """Verify append-only audit_log trigger blocks deleting a User referenced by audit_log."""
     graph = _create_sample_graph(db_session)
     user = db_session.get(User, graph["user"].id)  # type: ignore[attr-defined]
-    doc_id: int = graph["doc"].id  # type: ignore[attr-defined]
-    inv_id: int = graph["invoice"].id  # type: ignore[attr-defined]
     audit_id: int = graph["audit"].id  # type: ignore[attr-defined]
-    export_id: int = graph["export"].id  # type: ignore[attr-defined]
     assert user is not None
 
     db_session.delete(user)
-    db_session.commit()
+    with pytest.raises(IntegrityError, match="append-only"):
+        db_session.commit()
+    db_session.rollback()
 
-    assert db_session.scalar(select(func.count(ClientMember.user_id))) == 0
-
-    doc = db_session.get(Document, doc_id)
-    invoice = db_session.get(Invoice, inv_id)
     audit = db_session.get(AuditLog, audit_id)
-    export_row = db_session.get(Export, export_id)
-    assert doc is not None and doc.uploaded_by is None
-    assert invoice is not None and invoice.approved_by is None
-    assert audit is not None and audit.user_id is None
-    assert export_row is not None and export_row.created_by is None
+    assert audit is not None and audit.user_id == user.id

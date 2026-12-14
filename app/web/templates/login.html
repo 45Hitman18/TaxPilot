@@ -16,10 +16,17 @@
   <main class="login-shell">
     <section class="card login-card">
       <h1>{{ icon('inbox', 22) }} GST Invoice Inbox</h1>
+      {% if demo_mode %}
+      <div class="alert alert-info" role="status">
+        Demo data loaded. Demo logins are listed in the README.
+      </div>
+      {% endif %}
       {% if error %}
       <div class="alert alert-error" role="alert">{{ error }}</div>
       {% endif %}
       <form method="post" action="/login" class="field-group">
+        <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+        <input type="hidden" name="next" value="{{ next_url or '/' }}">
         <div class="field-group">
           <label for="login-email">Email</label>
           <input id="login-email" type="email" name="email" autocomplete="username" required>
@@ -37,20 +44,32 @@
           <button type="submit" class="btn">Sign in</button>
         </div>
       </form>
+      {% if demo_mode %}
+      <div class="demo-login-box">
+        <span class="label-caps">Quick Demo Sign-In</span>
+        <div class="demo-login-grid">
+          <form method="post" action="/login/demo">
+            <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+            <input type="hidden" name="next" value="{{ next_url or '/' }}">
+            <input type="hidden" name="account" value="admin">
+            <button type="submit" class="btn btn-secondary btn-sm">Admin (All 3 Clients)</button>
+          </form>
+          <form method="post" action="/login/demo">
+            <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+            <input type="hidden" name="next" value="{{ next_url or '/' }}">
+            <input type="hidden" name="account" value="staff_west">
+            <button type="submit" class="btn btn-secondary btn-sm">Staff West (GJ &amp; MH)</button>
+          </form>
+          <form method="post" action="/login/demo">
+            <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+            <input type="hidden" name="next" value="{{ next_url or '/' }}">
+            <input type="hidden" name="account" value="staff_south">
+            <button type="submit" class="btn btn-secondary btn-sm">Staff South (KA)</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
     </section>
   </main>
-  <script>
-    (function () {
-      const btn = document.getElementById("toggle-pw-btn");
-      const input = document.getElementById("login-password");
-      if (btn && input) {
-        btn.addEventListener("click", function () {
-          const isPw = input.type === "password";
-          input.type = isPw ? "text" : "password";
-          btn.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
-        });
-      }
-    })();
-  </script>
 </body>
 </html>

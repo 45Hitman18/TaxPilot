@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.config import Settings
 from app.db import create_app_engine
 from app.main import app
+from app.web.auth import get_current_user
 
 
 def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -43,35 +44,46 @@ def test_sqlite_foreign_keys_pragma_enabled(tmp_path: Path) -> None:
         test_engine.dispose()
 
 
-def test_health_endpoint_tesseract_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify /health reports db ok and tesseract missing when Tesseract is absent."""
+def test_health_endpoint_unauthenticated_and_authenticated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify /health returns minimal status and /health/details requires admin."""
+    from types import SimpleNamespace
 
-    def _raise_missing() -> str:
-        raise FileNotFoundError("tesseract not found")
+    from app.models import UserRole
 
-    monkeypatch.setattr("app.main.pytesseract.get_tesseract_version", _raise_missing)
+    monkeypatch.setattr("app.services.health.pytesseract.get_tesseract_version", lambda: "5.4.0")
     client = TestClient(app)
-    response = client.get("/health")
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["status"] == "ok"
-    assert payload["db"] == "ok"
-    assert payload["tesseract"] == "missing"
-    assert payload["tesseract_version"] is None
-    assert payload["llm_provider"] == "rule"
+    anon_resp = client.get("/health")
+    assert anon_resp.status_code == 200
+    assert anon_resp.json()["status"] in {"ok", "degraded"}
+    assert set(anon_resp.json().keys()) == {"status"}
 
+    assert client.get("/health/details").status_code == 401
 
-def test_health_endpoint_tesseract_available(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify /health reports tesseract available with its version when installed."""
-    monkeypatch.setattr("app.main.pytesseract.get_tesseract_version", lambda: "5.4.0")
-    client = TestClient(app)
-    response = client.get("/health")
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
+        id=1, role=UserRole.ADMIN
+    )
+    try:
+        auth_resp = client.get("/health/details")
+        assert auth_resp.status_code == 200
+        payload = auth_resp.json()
+        assert payload["db"]["ok"] is True
+        assert payload["tesseract"]["version"] == "5.4.0"
+        assert payload["llm"]["provider"] == "rule"
+        assert "app_version" in payload
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["status"] == "ok"
-    assert payload["db"] == "ok"
-    assert payload["tesseract"] == "available (5.4.0)"
-    assert payload["tesseract_version"] == "5.4.0"
-    assert payload["llm_provider"] == "rule"
+        def _raise_missing() -> str:
+            raise FileNotFoundError("tesseract not found")
+
+        monkeypatch.setattr(
+            "app.services.health.pytesseract.get_tesseract_version", _raise_missing
+        )
+        missing_resp = client.get("/health/details")
+        assert missing_resp.status_code == 200
+        missing_payload = missing_resp.json()
+        assert missing_payload["status"] == "degraded"
+        assert missing_payload["tesseract"]["ok"] is False
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)

@@ -1,0 +1,2036 @@
+{
+  "main": {
+    "total_samples": 150,
+    "status_counts": {
+      "extracted": 60,
+      "needs_review": 90
+    },
+    "recall_by_code": {
+      "CGST_SGST_UNEQUAL": {
+        "planted": 4,
+        "caught": 4
+      },
+      "DUPLICATE": {
+        "planted": 7,
+        "caught": 7
+      },
+      "GRAND_TOTAL_WRONG": {
+        "planted": 8,
+        "caught": 8
+      },
+      "GSTIN_CHECKSUM": {
+        "planted": 8,
+        "caught": 8
+      },
+      "GSTIN_FORMAT": {
+        "planted": 5,
+        "caught": 5
+      },
+      "LINE_AMOUNT_WRONG": {
+        "planted": 6,
+        "caught": 6
+      },
+      "POS_STATE_MISMATCH": {
+        "planted": 4,
+        "caught": 4
+      },
+      "ROUND_OFF_EXCESSIVE": {
+        "planted": 3,
+        "caught": 3
+      },
+      "TAXABLE_TOTAL_WRONG": {
+        "planted": 5,
+        "caught": 5
+      },
+      "TAX_AMOUNT_WRONG": {
+        "planted": 6,
+        "caught": 6
+      },
+      "TAX_TYPE_MISMATCH": {
+        "planted": 8,
+        "caught": 8
+      }
+    },
+    "missed_errors": [],
+    "clean_counts_by_format": {
+      "photo_image": 21,
+      "scanned_pdf": 14,
+      "text_pdf": 55
+    },
+    "false_errors_by_format": {
+      "photo_image": [
+        {
+          "file_name": "sahyadri-precision_inv_001.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 3 tax mismatch: \u20b95,704.00 * 18.00% = \u20b91,026.72, found \u20b90.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1044' (norm='GT1044'), date=2026-06-20, pos='27', taxable=450511.00, cgst=40531.76, sgst=40531.76, igst=0.00, round_off=0.48, total=531575.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_001.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9404,753.00, found \u20b9450,511.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1044' (norm='GT1044'), date=2026-06-20, pos='27', taxable=450511.00, cgst=40531.76, sgst=40531.76, igst=0.00, round_off=0.48, total=531575.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_001.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b935,914.41, found \u20b940,531.76 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1044' (norm='GT1044'), date=2026-06-20, pos='27', taxable=450511.00, cgst=40531.76, sgst=40531.76, igst=0.00, round_off=0.48, total=531575.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_001.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b935,914.41, found \u20b940,531.76 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1044' (norm='GT1044'), date=2026-06-20, pos='27', taxable=450511.00, cgst=40531.76, sgst=40531.76, igst=0.00, round_off=0.48, total=531575.00, lines=4"
+        },
+        {
+          "file_name": "navrang-textiles_inv_003.png",
+          "file_format": "photo_image",
+          "rule_code": "SUPPLIER_GSTIN_CHECKSUM",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '05NPFBY2162O3ZL' failed checksum validation: expected check digit 'R', found 'L'.",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0046' (norm='INV26270046'), date=2026-11-21, pos='24', taxable=92534.00, cgst=0.00, sgst=0.00, igst=22521.70, round_off=None, total=115056.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_003.png",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 5 tax mismatch: \u20b950,427.00 * 18.00% = \u20b99,076.86, found \u20b976.86 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0046' (norm='INV26270046'), date=2026-11-21, pos='24', taxable=92534.00, cgst=0.00, sgst=0.00, igst=22521.70, round_off=None, total=115056.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_003.png",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b991,902.00, found \u20b992,534.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0046' (norm='INV26270046'), date=2026-11-21, pos='24', taxable=92534.00, cgst=0.00, sgst=0.00, igst=22521.70, round_off=None, total=115056.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_003.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b913,490.10, found \u20b922,521.70 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0046' (norm='INV26270046'), date=2026-11-21, pos='24', taxable=92534.00, cgst=0.00, sgst=0.00, igst=22521.70, round_off=None, total=115056.00, lines=5"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_003.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 7 tax mismatch: \u20b92,728.00 * 18.00% = \u20b9491.04, found \u20b90.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='33OOZJH6873FJZU', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/048' (norm='2026OCT048'), date=2026-10-18, pos='29', taxable=168697.00, cgst=0.00, sgst=0.00, igst=63949.88, round_off=0.12, total=232647.00, lines=5"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_003.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9124,705.00, found \u20b9168,697.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='33OOZJH6873FJZU', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/048' (norm='2026OCT048'), date=2026-10-18, pos='29', taxable=168697.00, cgst=0.00, sgst=0.00, igst=63949.88, round_off=0.12, total=232647.00, lines=5"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_003.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b947,012.84, found \u20b963,949.88 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='33OOZJH6873FJZU', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/048' (norm='2026OCT048'), date=2026-10-18, pos='29', taxable=168697.00, cgst=0.00, sgst=0.00, igst=63949.88, round_off=0.12, total=232647.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_007.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b915,104.00, found \u20b933,089.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27UKILV1815CBZM', buyer_gstin=None, inv_no='GT-1059' (norm='GT1059'), date=2026-06-24, pos='27', taxable=33089.00, cgst=3497.65, sgst=3497.65, igst=0.00, round_off=-0.30, total=40084.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_007.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b91,879.00, found \u20b93,497.65 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27UKILV1815CBZM', buyer_gstin=None, inv_no='GT-1059' (norm='GT1059'), date=2026-06-24, pos='27', taxable=33089.00, cgst=3497.65, sgst=3497.65, igst=0.00, round_off=-0.30, total=40084.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_007.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b91,879.00, found \u20b93,497.65 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27UKILV1815CBZM', buyer_gstin=None, inv_no='GT-1059' (norm='GT1059'), date=2026-06-24, pos='27', taxable=33089.00, cgst=3497.65, sgst=3497.65, igst=0.00, round_off=-0.30, total=40084.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_012.jpg",
+          "file_format": "photo_image",
+          "rule_code": "RATE_NOT_ALLOWED",
+          "field": "lines",
+          "message": "Line 2 GST rate 51.50% is not an allowed GST slab: expected one of [0, 0.25, 3, 5, 12, 18, 28, 40]%, found 51.50%.",
+          "context_summary": "supplier_gstin='06QPCLZ8306VFZ7', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0074' (norm='BILL0074'), date=2026-11-05, pos='27', taxable=2485.00, cgst=0.00, sgst=0.00, igst=91.45, round_off=-0.45, total=2576.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_012.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 2 tax mismatch: \u20b91,030.00 * 51.50% = \u20b9530.45, found \u20b90.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='06QPCLZ8306VFZ7', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0074' (norm='BILL0074'), date=2026-11-05, pos='27', taxable=2485.00, cgst=0.00, sgst=0.00, igst=91.45, round_off=-0.45, total=2576.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_012.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b91,686.00, found \u20b92,485.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='06QPCLZ8306VFZ7', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0074' (norm='BILL0074'), date=2026-11-05, pos='27', taxable=2485.00, cgst=0.00, sgst=0.00, igst=91.45, round_off=-0.45, total=2576.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_012.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b90.00, found \u20b991.45 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='06QPCLZ8306VFZ7', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0074' (norm='BILL0074'), date=2026-11-05, pos='27', taxable=2485.00, cgst=0.00, sgst=0.00, igst=91.45, round_off=-0.45, total=2576.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_016.png",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b92,128.00, found \u20b9128,618.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='33DDKJW4963S9ZG', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0085' (norm='TX26270085'), date=2026-11-12, pos='24', taxable=128618.00, cgst=0.00, sgst=0.00, igst=31612.44, round_off=-0.44, total=160230.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_016.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b9383.04, found \u20b931,612.44 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='33DDKJW4963S9ZG', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0085' (norm='TX26270085'), date=2026-11-12, pos='24', taxable=128618.00, cgst=0.00, sgst=0.00, igst=31612.44, round_off=-0.44, total=160230.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_019.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_AMOUNT_WRONG",
+          "field": "lines",
+          "message": "Line 1 taxable amount mismatch: qty 48.000 * rate \u20b91,186.00 = \u20b956,928.00, found \u20b921,348.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZWVAU7597QRZ4', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1095' (norm='GT1095'), date=2026-05-27, pos='27', taxable=47234.00, cgst=2969.47, sgst=2969.47, igst=0.00, round_off=0.06, total=47234.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_019.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b946,366.00, found \u20b947,234.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZWVAU7597QRZ4', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1095' (norm='GT1095'), date=2026-05-27, pos='27', taxable=47234.00, cgst=2969.47, sgst=2969.47, igst=0.00, round_off=0.06, total=47234.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_019.jpg",
+          "file_format": "photo_image",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b953,173.00, found \u20b947,234.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZWVAU7597QRZ4', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1095' (norm='GT1095'), date=2026-05-27, pos='27', taxable=47234.00, cgst=2969.47, sgst=2969.47, igst=0.00, round_off=0.06, total=47234.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9385,800.00, found \u20b9460,772.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZWVAU7597QRZ4', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0098' (norm='BILL0098'), date=2026-05-23, pos='27', taxable=460772.00, cgst=53101.86, sgst=53101.86, igst=0.00, round_off=0.28, total=566976.00, lines=6"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b938,196.36, found \u20b953,101.86 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZWVAU7597QRZ4', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0098' (norm='BILL0098'), date=2026-05-23, pos='27', taxable=460772.00, cgst=53101.86, sgst=53101.86, igst=0.00, round_off=0.28, total=566976.00, lines=6"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b938,196.37, found \u20b953,101.86 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZWVAU7597QRZ4', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0098' (norm='BILL0098'), date=2026-05-23, pos='27', taxable=460772.00, cgst=53101.86, sgst=53101.86, igst=0.00, round_off=0.28, total=566976.00, lines=6"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "RATE_NOT_ALLOWED",
+          "field": "lines",
+          "message": "Line 1 GST rate 1.00% is not an allowed GST slab: expected one of [0, 0.25, 3, 5, 12, 18, 28, 40]%, found 1.00%.",
+          "context_summary": "supplier_gstin='36JUUGT2297TOZP', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0099' (norm='S1260099'), date=2026-09-27, pos='29', taxable=22266.00, cgst=0.00, sgst=0.00, igst=3422.88, round_off=0.12, total=25689.00, lines=3"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_AMOUNT_WRONG",
+          "field": "lines",
+          "message": "Line 1 taxable amount mismatch: qty 445.000 * rate \u20b91.00 = \u20b9445.00, found \u20b91.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36JUUGT2297TOZP', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0099' (norm='S1260099'), date=2026-09-27, pos='29', taxable=22266.00, cgst=0.00, sgst=0.00, igst=3422.88, round_off=0.12, total=25689.00, lines=3"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_AMOUNT_WRONG",
+          "field": "lines",
+          "message": "Line 4 taxable amount mismatch: qty 44.000 * rate \u20b9742.00 = \u20b932,648.00, found \u20b940,388.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36JUUGT2297TOZP', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0099' (norm='S1260099'), date=2026-09-27, pos='29', taxable=22266.00, cgst=0.00, sgst=0.00, igst=3422.88, round_off=0.12, total=25689.00, lines=3"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 4 tax mismatch: \u20b940,388.00 * 18.00% = \u20b97,269.84, found \u20b91,869.84 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36JUUGT2297TOZP', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0099' (norm='S1260099'), date=2026-09-27, pos='29', taxable=22266.00, cgst=0.00, sgst=0.00, igst=3422.88, round_off=0.12, total=25689.00, lines=3"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b947,767.00, found \u20b922,266.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36JUUGT2297TOZP', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0099' (norm='S1260099'), date=2026-09-27, pos='29', taxable=22266.00, cgst=0.00, sgst=0.00, igst=3422.88, round_off=0.12, total=25689.00, lines=3"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b93,197.88, found \u20b93,422.88 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36JUUGT2297TOZP', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0099' (norm='S1260099'), date=2026-09-27, pos='29', taxable=22266.00, cgst=0.00, sgst=0.00, igst=3422.88, round_off=0.12, total=25689.00, lines=3"
+        },
+        {
+          "file_name": "navrang-textiles_inv_024.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TYPE_MISMATCH",
+          "field": "igst",
+          "message": "IGST charged on an intra-state supply: supplier state 24 (Gujarat) equals place of supply 24. Expected CGST + SGST (IGST \u20b90.00), found IGST \u20b92,373.03.",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0109' (norm='TX26270109'), date=2026-04-19, pos='24', taxable=26367.00, cgst=2373.03, sgst=2373.03, igst=2373.03, round_off=-0.06, total=31113.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_024.png",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b925,568.00, found \u20b926,367.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0109' (norm='TX26270109'), date=2026-04-19, pos='24', taxable=26367.00, cgst=2373.03, sgst=2373.03, igst=2373.03, round_off=-0.06, total=31113.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_024.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b92,301.12, found \u20b92,373.03 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0109' (norm='TX26270109'), date=2026-04-19, pos='24', taxable=26367.00, cgst=2373.03, sgst=2373.03, igst=2373.03, round_off=-0.06, total=31113.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_024.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b92,301.12, found \u20b92,373.03 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0109' (norm='TX26270109'), date=2026-04-19, pos='24', taxable=26367.00, cgst=2373.03, sgst=2373.03, igst=2373.03, round_off=-0.06, total=31113.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_024.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b90.00, found \u20b92,373.03 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0109' (norm='TX26270109'), date=2026-04-19, pos='24', taxable=26367.00, cgst=2373.03, sgst=2373.03, igst=2373.03, round_off=-0.06, total=31113.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_024.png",
+          "file_format": "photo_image",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b933,486.03, found \u20b931,113.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0109' (norm='TX26270109'), date=2026-04-19, pos='24', taxable=26367.00, cgst=2373.03, sgst=2373.03, igst=2373.03, round_off=-0.06, total=31113.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_024.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b982,511.00, found \u20b986,641.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQZF', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0111' (norm='S1260111'), date=2026-04-10, pos='29', taxable=86641.00, cgst=7225.40, sgst=7225.40, igst=0.00, round_off=0.20, total=101092.00, lines=5"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_024.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b97,122.15, found \u20b97,225.40 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQZF', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0111' (norm='S1260111'), date=2026-04-10, pos='29', taxable=86641.00, cgst=7225.40, sgst=7225.40, igst=0.00, round_off=0.20, total=101092.00, lines=5"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_024.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b97,122.15, found \u20b97,225.40 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQZF', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0111' (norm='S1260111'), date=2026-04-10, pos='29', taxable=86641.00, cgst=7225.40, sgst=7225.40, igst=0.00, round_off=0.20, total=101092.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_025.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b937,989.00, found \u20b956,021.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='06DVDLB4894ATZB', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1113' (norm='GT1113'), date=2026-06-29, pos='27', taxable=56021.00, cgst=0.00, sgst=0.00, igst=10083.78, round_off=0.22, total=66105.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_025.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b96,838.02, found \u20b910,083.78 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='06DVDLB4894ATZB', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1113' (norm='GT1113'), date=2026-06-29, pos='27', taxable=56021.00, cgst=0.00, sgst=0.00, igst=10083.78, round_off=0.22, total=66105.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_030.jpg",
+          "file_format": "photo_image",
+          "rule_code": "SUPPLIER_GSTIN_FORMAT",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '29LXTHN7660BQ2Z' has invalid format: Bad GSTIN format at position 14: expected literal uppercase 'Z', got '2'.",
+          "context_summary": "supplier_gstin='29LXTHN7660BQ2Z', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0127' (norm='TX26270127'), date=2026-04-15, pos='24', taxable=31952.00, cgst=0.00, sgst=0.00, igst=10322.00, round_off=0.00, total=31952.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_030.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b96,624.00, found \u20b931,952.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQ2Z', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0127' (norm='TX26270127'), date=2026-04-15, pos='24', taxable=31952.00, cgst=0.00, sgst=0.00, igst=10322.00, round_off=0.00, total=31952.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_030.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b9190.80, found \u20b910,322.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQ2Z', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0127' (norm='TX26270127'), date=2026-04-15, pos='24', taxable=31952.00, cgst=0.00, sgst=0.00, igst=10322.00, round_off=0.00, total=31952.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_030.jpg",
+          "file_format": "photo_image",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b942,274.00, found \u20b931,952.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQ2Z', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0127' (norm='TX26270127'), date=2026-04-15, pos='24', taxable=31952.00, cgst=0.00, sgst=0.00, igst=10322.00, round_off=0.00, total=31952.00, lines=2"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_034.png",
+          "file_format": "photo_image",
+          "rule_code": "SUPPLIER_GSTIN_FORMAT",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '29CXFFD7072U42Z' has invalid format: Bad GSTIN format at position 14: expected literal uppercase 'Z', got '2'.",
+          "context_summary": "supplier_gstin='29CXFFD7072U42Z', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0141' (norm='S1260141'), date=2026-11-18, pos='29', taxable=15232.00, cgst=380.80, sgst=380.80, igst=None, round_off=0.40, total=15994.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_038.png",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9327,435.00, found \u20b9328,265.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24HXXHN3448CYZL', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0153' (norm='S1260153'), date=2026-08-26, pos='29', taxable=328265.00, cgst=0.00, sgst=0.00, igst=87108.00, round_off=0.00, total=415373.00, lines=5"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_038.png",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b986,958.60, found \u20b987,108.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24HXXHN3448CYZL', buyer_gstin='29AABCK5123D1ZV', inv_no='S126/0153' (norm='S1260153'), date=2026-08-26, pos='29', taxable=328265.00, cgst=0.00, sgst=0.00, igst=87108.00, round_off=0.00, total=415373.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_042.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b9300.30, found \u20b90.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='08FDRBT4923JXZM', buyer_gstin=None, inv_no='BILL/0164' (norm='BILL0164'), date=2026-05-24, pos='27', taxable=6006.00, cgst=None, sgst=0.00, igst=None, round_off=-0.30, total=6306.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_042.jpg",
+          "file_format": "photo_image",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b96,005.70, found \u20b96,306.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='08FDRBT4923JXZM', buyer_gstin=None, inv_no='BILL/0164' (norm='BILL0164'), date=2026-05-24, pos='27', taxable=6006.00, cgst=None, sgst=0.00, igst=None, round_off=-0.30, total=6306.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_AMOUNT_WRONG",
+          "field": "lines",
+          "message": "Line 7 taxable amount mismatch: qty 9.000 * rate \u20b91,176.00 = \u20b910,584.00, found \u20b940,584.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 1 tax mismatch: \u20b92,125.00 * 5.00% = \u20b9106.25, found \u20b956.26 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 5 tax mismatch: \u20b9314,710.00 * 18.00% = \u20b956,647.80, found \u20b92,860,713.90 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 6 tax mismatch: \u20b9126,610.00 * 18.00% = \u20b922,789.80, found \u20b9152,789.80 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 7 tax mismatch: \u20b940,584.00 * 18.00% = \u20b97,305.12, found \u20b91,905.12 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9583,623.00, found \u20b9563,623.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b92,853,704.05, found \u20b949,687.95 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b9179,687.95, found \u20b949,687.95 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_044.jpg",
+          "file_format": "photo_image",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b9662,999.00, found \u20b9652,999.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='SI26/0171' (norm='SI260171'), date=2026-10-07, pos='29', taxable=563623.00, cgst=49687.95, sgst=49687.95, igst=0.00, round_off=0.10, total=652999.00, lines=8"
+        }
+      ],
+      "scanned_pdf": [
+        {
+          "file_name": "kaveri-cloud_inv_007.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b973,680.00, found \u20b9448,493.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='07ESGJS4231K7ZK', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/060' (norm='2026OCT060'), date=2026-10-25, pos='29', taxable=448493.00, cgst=0.00, sgst=0.00, igst=79724.72, round_off=0.28, total=528218.00, lines=2"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_007.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b913,262.40, found \u20b979,724.72 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='07ESGJS4231K7ZK', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/060' (norm='2026OCT060'), date=2026-10-25, pos='29', taxable=448493.00, cgst=0.00, sgst=0.00, igst=79724.72, round_off=0.28, total=528218.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b99,701.00, found \u20b9407,238.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29XXILC9367LWZH', buyer_gstin=None, inv_no='GT-1065' (norm='GT1065'), date=2026-11-18, pos='27', taxable=407238.00, cgst=0.00, sgst=0.00, igst=72428.59, round_off=0.41, total=479667.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b9871.93, found \u20b972,428.59 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29XXILC9367LWZH', buyer_gstin=None, inv_no='GT-1065' (norm='GT1065'), date=2026-11-18, pos='27', taxable=407238.00, cgst=0.00, sgst=0.00, igst=72428.59, round_off=0.41, total=479667.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_010.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9131,833.00, found \u20b9231,177.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQZF', buyer_gstin=None, inv_no='BILL/0068' (norm='BILL0068'), date=2026-11-09, pos='27', taxable=231177.00, cgst=0.00, sgst=0.00, igst=56968.82, round_off=0.18, total=288146.00, lines=3"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_010.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b920,996.82, found \u20b956,968.82 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29LXTHN7660BQZF', buyer_gstin=None, inv_no='BILL/0068' (norm='BILL0068'), date=2026-11-09, pos='27', taxable=231177.00, cgst=0.00, sgst=0.00, igst=56968.82, round_off=0.18, total=288146.00, lines=3"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_013.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "SUPPLIER_GSTIN_CHECKSUM",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '05NPFBY2162O3ZL' failed checksum validation: expected check digit 'R', found 'L'.",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/SEP/078' (norm='2026SEP078'), date=2026-09-01, pos='29', taxable=330956.00, cgst=0.00, sgst=0.00, igst=59109.34, round_off=-0.34, total=390065.00, lines=6"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_013.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9330,506.00, found \u20b9330,956.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/SEP/078' (norm='2026SEP078'), date=2026-09-01, pos='29', taxable=330956.00, cgst=0.00, sgst=0.00, igst=59109.34, round_off=-0.34, total=390065.00, lines=6"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_013.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b959,028.34, found \u20b959,109.34 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='05NPFBY2162O3ZL', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/SEP/078' (norm='2026SEP078'), date=2026-09-01, pos='29', taxable=330956.00, cgst=0.00, sgst=0.00, igst=59109.34, round_off=-0.34, total=390065.00, lines=6"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_016.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9295,005.00, found \u20b9302,705.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0086' (norm='BILL0086'), date=2026-05-29, pos='27', taxable=302705.00, cgst=31966.96, sgst=31966.96, igst=0.00, round_off=0.08, total=366639.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_016.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b931,273.96, found \u20b931,966.96 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0086' (norm='BILL0086'), date=2026-05-29, pos='27', taxable=302705.00, cgst=31966.96, sgst=31966.96, igst=0.00, round_off=0.08, total=366639.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_016.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b931,273.96, found \u20b931,966.96 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0086' (norm='BILL0086'), date=2026-05-29, pos='27', taxable=302705.00, cgst=31966.96, sgst=31966.96, igst=0.00, round_off=0.08, total=366639.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_021.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9332,293.00, found \u20b9403,741.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0100' (norm='INV26270100'), date=2026-10-02, pos='24', taxable=403741.00, cgst=29266.77, sgst=29266.77, igst=0.00, round_off=0.46, total=462275.00, lines=6"
+        },
+        {
+          "file_name": "navrang-textiles_inv_021.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b927,480.57, found \u20b929,266.77 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0100' (norm='INV26270100'), date=2026-10-02, pos='24', taxable=403741.00, cgst=29266.77, sgst=29266.77, igst=0.00, round_off=0.46, total=462275.00, lines=6"
+        },
+        {
+          "file_name": "navrang-textiles_inv_021.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b927,480.57, found \u20b929,266.77 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24WJHHI7217GBZZ', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0100' (norm='INV26270100'), date=2026-10-02, pos='24', taxable=403741.00, cgst=29266.77, sgst=29266.77, igst=0.00, round_off=0.46, total=462275.00, lines=6"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_028.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b923,095.00, found \u20b925,759.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='Si26/0123' (norm='SI260123'), date=2026-09-23, pos='29', taxable=25759.00, cgst=4685.60, sgst=4685.60, igst=0.00, round_off=-0.20, total=35130.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_028.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b94,619.00, found \u20b94,685.60 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='Si26/0123' (norm='SI260123'), date=2026-09-23, pos='29', taxable=25759.00, cgst=4685.60, sgst=4685.60, igst=0.00, round_off=-0.20, total=35130.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_028.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b94,619.00, found \u20b94,685.60 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29SPFHA2589COZD', buyer_gstin='29AABCK5123D1ZV', inv_no='Si26/0123' (norm='SI260123'), date=2026-09-23, pos='29', taxable=25759.00, cgst=4685.60, sgst=4685.60, igst=0.00, round_off=-0.20, total=35130.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_029.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9111,212.00, found \u20b9353,528.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0124' (norm='INV26270124'), date=2026-11-02, pos='24', taxable=353528.00, cgst=None, sgst=0.00, igst=54467.70, round_off=0.30, total=497996.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_029.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b910,850.82, found \u20b954,467.70 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0124' (norm='INV26270124'), date=2026-11-02, pos='24', taxable=353528.00, cgst=None, sgst=0.00, igst=54467.70, round_off=0.30, total=497996.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_029.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b9407,996.00, found \u20b9497,996.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0124' (norm='INV26270124'), date=2026-11-02, pos='24', taxable=353528.00, cgst=None, sgst=0.00, igst=54467.70, round_off=0.30, total=497996.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_043.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "REQUIRED_FIELD_MISSING",
+          "field": "taxable_value",
+          "message": "Required field 'taxable_value' is missing: expected a monetary amount, found None.",
+          "context_summary": "supplier_gstin='08NPFBY2162O3ZL', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0166' (norm='INV26270166'), date=2026-04-27, pos='24', taxable=None, cgst=0.00, sgst=0.00, igst=1383.33, round_off=-0.33, total=17776.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_044.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b91,920.00, found \u20b93,800.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27HZMFP3222HUZU', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0170' (norm='BILL0170'), date=2026-07-23, pos='27', taxable=3800.00, cgst=87.78, sgst=87.78, igst=0.00, round_off=0.44, total=3976.00, lines=2"
+        }
+      ]
+    },
+    "field_accuracy_by_format": {
+      "photo_image": {
+        "supplier_name": [
+          29,
+          33
+        ],
+        "supplier_gstin": [
+          29,
+          33
+        ],
+        "buyer_gstin": [
+          29,
+          33
+        ],
+        "invoice_number": [
+          26,
+          33
+        ],
+        "invoice_number_normalized": [
+          27,
+          33
+        ],
+        "invoice_date": [
+          33,
+          33
+        ],
+        "place_of_supply_code": [
+          33,
+          33
+        ],
+        "taxable_value": [
+          30,
+          33
+        ],
+        "cgst": [
+          30,
+          33
+        ],
+        "sgst": [
+          33,
+          33
+        ],
+        "igst": [
+          27,
+          33
+        ],
+        "round_off": [
+          32,
+          33
+        ],
+        "total_amount": [
+          30,
+          33
+        ],
+        "lines_count": [
+          14,
+          33
+        ],
+        "line_taxable_value": [
+          9,
+          33
+        ]
+      },
+      "scanned_pdf": {
+        "supplier_name": [
+          23,
+          27
+        ],
+        "supplier_gstin": [
+          25,
+          27
+        ],
+        "buyer_gstin": [
+          25,
+          27
+        ],
+        "invoice_number": [
+          25,
+          27
+        ],
+        "invoice_number_normalized": [
+          26,
+          27
+        ],
+        "invoice_date": [
+          27,
+          27
+        ],
+        "place_of_supply_code": [
+          27,
+          27
+        ],
+        "taxable_value": [
+          25,
+          27
+        ],
+        "cgst": [
+          26,
+          27
+        ],
+        "sgst": [
+          27,
+          27
+        ],
+        "igst": [
+          27,
+          27
+        ],
+        "round_off": [
+          27,
+          27
+        ],
+        "total_amount": [
+          25,
+          27
+        ],
+        "lines_count": [
+          11,
+          27
+        ],
+        "line_taxable_value": [
+          10,
+          27
+        ]
+      },
+      "text_pdf": {
+        "supplier_name": [
+          87,
+          90
+        ],
+        "supplier_gstin": [
+          90,
+          90
+        ],
+        "buyer_gstin": [
+          90,
+          90
+        ],
+        "invoice_number": [
+          90,
+          90
+        ],
+        "invoice_number_normalized": [
+          90,
+          90
+        ],
+        "invoice_date": [
+          90,
+          90
+        ],
+        "place_of_supply_code": [
+          90,
+          90
+        ],
+        "taxable_value": [
+          90,
+          90
+        ],
+        "cgst": [
+          90,
+          90
+        ],
+        "sgst": [
+          90,
+          90
+        ],
+        "igst": [
+          90,
+          90
+        ],
+        "round_off": [
+          90,
+          90
+        ],
+        "total_amount": [
+          90,
+          90
+        ],
+        "lines_count": [
+          90,
+          90
+        ],
+        "line_taxable_value": [
+          90,
+          90
+        ]
+      }
+    },
+    "field_accuracy_overall": {
+      "supplier_name": [
+        139,
+        150
+      ],
+      "supplier_gstin": [
+        144,
+        150
+      ],
+      "buyer_gstin": [
+        144,
+        150
+      ],
+      "invoice_number": [
+        141,
+        150
+      ],
+      "invoice_number_normalized": [
+        143,
+        150
+      ],
+      "invoice_date": [
+        150,
+        150
+      ],
+      "place_of_supply_code": [
+        150,
+        150
+      ],
+      "taxable_value": [
+        145,
+        150
+      ],
+      "cgst": [
+        146,
+        150
+      ],
+      "sgst": [
+        150,
+        150
+      ],
+      "igst": [
+        144,
+        150
+      ],
+      "round_off": [
+        149,
+        150
+      ],
+      "total_amount": [
+        145,
+        150
+      ],
+      "lines_count": [
+        115,
+        150
+      ],
+      "line_taxable_value": [
+        109,
+        150
+      ]
+    },
+    "clean_needs_review_low_conf": 4,
+    "clean_total": 90,
+    "timings_by_format": {
+      "photo_image": [
+        9.85715,
+        9.94929,
+        11.316545,
+        16.720412,
+        18.846238,
+        25.029667,
+        26.073997,
+        28.35528,
+        39.552044,
+        41.472832,
+        42.247302,
+        43.290637,
+        52.017939,
+        57.589868,
+        59.5229,
+        63.945331,
+        64.530126,
+        64.750183,
+        65.890808,
+        70.609449,
+        79.935074,
+        80.027653,
+        83.004625,
+        87.417353,
+        89.406617,
+        93.897417,
+        94.164757,
+        100.410847,
+        102.89381,
+        106.902918,
+        107.227479,
+        112.71521,
+        113.565265
+      ],
+      "scanned_pdf": [
+        9.91869,
+        18.44243,
+        21.649218,
+        27.440613,
+        31.576404,
+        34.41942,
+        35.551279,
+        36.741709,
+        46.670408,
+        48.326369,
+        50.003071,
+        50.455424,
+        55.382469,
+        57.699291,
+        74.214996,
+        74.628161,
+        75.071864,
+        77.067724,
+        81.630546,
+        86.223905,
+        90.334532,
+        93.684275,
+        97.333803,
+        100.725246,
+        101.144798,
+        107.106056,
+        108.345945
+      ],
+      "text_pdf": [
+        2.206586,
+        2.2222,
+        2.32116,
+        2.939815,
+        2.971773,
+        3.214151,
+        3.614067,
+        10.308019,
+        10.562386,
+        11.627744,
+        11.91216,
+        12.17536,
+        12.493742,
+        18.667746,
+        18.946679,
+        19.213324,
+        19.389564,
+        19.60173,
+        26.180928,
+        26.344763,
+        26.511755,
+        27.648686,
+        27.833273,
+        28.2245,
+        28.744199,
+        28.778596,
+        28.947391,
+        31.723321,
+        31.995225,
+        32.218743,
+        32.456565,
+        32.665683,
+        34.483789,
+        36.781706,
+        36.920357,
+        37.175776,
+        37.377315,
+        50.135988,
+        50.374606,
+        50.631832,
+        57.87784,
+        58.359063,
+        64.679534,
+        65.114649,
+        65.14077,
+        65.431549,
+        65.456664,
+        65.742575,
+        65.774969,
+        66.020027,
+        66.333862,
+        66.358539,
+        74.523886,
+        77.225057,
+        80.144067,
+        80.273143,
+        80.44147,
+        80.646259,
+        80.871526,
+        81.778943,
+        82.362202,
+        82.653163,
+        83.382044,
+        83.795878,
+        84.065446,
+        86.279565,
+        87.542937,
+        87.720784,
+        87.928164,
+        88.089616,
+        88.310862,
+        93.823819,
+        94.095014,
+        94.332431,
+        94.506923,
+        100.842098,
+        101.023098,
+        101.246861,
+        101.391313,
+        107.386512,
+        107.405633,
+        107.76364,
+        107.786248,
+        108.02767,
+        108.213231,
+        108.621731,
+        108.658187,
+        109.228747,
+        109.247772,
+        109.424744
+      ]
+    }
+  },
+  "holdout": {
+    "total_samples": 60,
+    "status_counts": {
+      "extracted": 19,
+      "needs_review": 41
+    },
+    "recall_by_code": {
+      "CGST_SGST_UNEQUAL": {
+        "planted": 1,
+        "caught": 1
+      },
+      "DUPLICATE": {
+        "planted": 3,
+        "caught": 2
+      },
+      "GRAND_TOTAL_WRONG": {
+        "planted": 5,
+        "caught": 5
+      },
+      "GSTIN_CHECKSUM": {
+        "planted": 2,
+        "caught": 1
+      },
+      "GSTIN_FORMAT": {
+        "planted": 4,
+        "caught": 2
+      },
+      "LINE_AMOUNT_WRONG": {
+        "planted": 2,
+        "caught": 2
+      },
+      "POS_STATE_MISMATCH": {
+        "planted": 1,
+        "caught": 1
+      },
+      "ROUND_OFF_EXCESSIVE": {
+        "planted": 1,
+        "caught": 1
+      },
+      "TAXABLE_TOTAL_WRONG": {
+        "planted": 2,
+        "caught": 2
+      },
+      "TAX_AMOUNT_WRONG": {
+        "planted": 2,
+        "caught": 2
+      },
+      "TAX_TYPE_MISMATCH": {
+        "planted": 3,
+        "caught": 3
+      }
+    },
+    "missed_errors": [
+      {
+        "file_name": "kaveri-cloud_inv_007.jpg",
+        "file_format": "photo_image",
+        "planted_code": "GSTIN_CHECKSUM",
+        "expected_rules": [
+          "SUPPLIER_GSTIN_CHECKSUM"
+        ],
+        "doc_status": "needs_review",
+        "fired_rules": [
+          "LOW_CONFIDENCE",
+          "SUPPLIER_GSTIN_FORMAT",
+          "TAXABLE_TOTAL_WRONG",
+          "TAX_TOTAL_WRONG"
+        ],
+        "extracted_summary": "supplier_gstin='O9GAYGH0476Q0ZG', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/AUG/060' (norm='2026AUG060'), date=2026-08-12, pos='29', taxable=347006.00, cgst=0.00, sgst=0.00, igst=65481.12, round_off=-0.12, total=412487.00, lines=5"
+      },
+      {
+        "file_name": "kaveri-cloud_inv_013.jpg",
+        "file_format": "photo_image",
+        "planted_code": "DUPLICATE",
+        "expected_rules": [
+          "DUPLICATE_INVOICE"
+        ],
+        "doc_status": "needs_review",
+        "fired_rules": [
+          "CGST_SGST_UNEQUAL",
+          "GRAND_TOTAL_WRONG",
+          "INVOICE_NUMBER_INVALID",
+          "LOW_CONFIDENCE",
+          "SUPPLIER_GSTIN_CHECKSUM",
+          "SUPPLIER_GSTIN_STATE_UNKNOWN",
+          "TAX_TOTAL_WRONG"
+        ],
+        "extracted_summary": "supplier_gstin='28VXWPP3481R3ZE', buyer_gstin='29AABCK5123D1ZV', inv_no='2026 MAY 042' (norm='2026MAY042'), date=2026-05-25, pos='29', taxable=6394.00, cgst=450.85, sgst=159.85, igst=0.00, round_off=0.30, total=6714.00, lines=1"
+      },
+      {
+        "file_name": "sahyadri-precision_inv_017.pdf",
+        "file_format": "text_pdf",
+        "planted_code": "GSTIN_FORMAT",
+        "expected_rules": [
+          "SUPPLIER_GSTIN_FORMAT"
+        ],
+        "doc_status": "needs_review",
+        "fired_rules": [
+          "LOW_CONFIDENCE"
+        ],
+        "extracted_summary": "supplier_gstin='06IQSGR4963DJZ6', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1089' (norm='GT1089'), date=2026-10-14, pos='27', taxable=182358.00, cgst=0.00, sgst=0.00, igst=62583.84, round_off=0.16, total=244942.00, lines=4"
+      },
+      {
+        "file_name": "navrang-textiles_inv_019.pdf",
+        "file_format": "text_pdf",
+        "planted_code": "GSTIN_FORMAT",
+        "expected_rules": [
+          "SUPPLIER_GSTIN_FORMAT"
+        ],
+        "doc_status": "needs_review",
+        "fired_rules": [
+          "LOW_CONFIDENCE"
+        ],
+        "extracted_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0094' (norm='INV26270094'), date=2026-06-21, pos='24', taxable=285679.00, cgst=0.00, sgst=0.00, igst=59726.64, round_off=0.36, total=345406.00, lines=6"
+      }
+    ],
+    "clean_counts_by_format": {
+      "photo_image": 7,
+      "scanned_pdf": 10,
+      "text_pdf": 19
+    },
+    "false_errors_by_format": {
+      "photo_image": [
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "CGST_SGST_UNEQUAL",
+          "field": "cgst",
+          "message": "CGST and SGST do not match: expected equal CGST and SGST amounts, found CGST \u20b93,042,260.00 vs SGST \u20b930,422.69.",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_AMOUNT_WRONG",
+          "field": "lines",
+          "message": "Line 4 taxable amount mismatch: qty 15.000 * rate \u20b94,271.00 = \u20b964,065.00, found \u20b919,088.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 4 tax mismatch: \u20b919,088.00 * 18.00% = \u20b93,435.84, found \u20b93,431.70 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 7 tax mismatch: \u20b917,840.00 * 18.00% = \u20b93,211.20, found \u20b9162,165.60 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9313,782.00, found \u20b9316,126.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b930,363.51, found \u20b93,042,260.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b9189,317.91, found \u20b930,422.69 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_009.jpg",
+          "file_format": "photo_image",
+          "rule_code": "GRAND_TOTAL_WRONG",
+          "field": "total_amount",
+          "message": "Grand total mismatch: taxable + CGST + SGST + IGST + cess + round off = \u20b93,388,808.31, found \u20b9376,971.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29NHNGO0142YFZ2', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/OCT/066' (norm='2026OCT066'), date=2026-10-19, pos='29', taxable=316126.00, cgst=3042260.00, sgst=30422.69, igst=0.00, round_off=-0.38, total=376971.00, lines=7"
+        },
+        {
+          "file_name": "navrang-textiles_inv_010.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b96,112.00, found \u20b927,387.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0067' (norm='TX26270067'), date=2026-06-15, pos='24', taxable=27387.00, cgst=0.00, sgst=0.00, igst=4135.10, round_off=-0.10, total=31522.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_010.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b9305.60, found \u20b94,135.10 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0067' (norm='TX26270067'), date=2026-06-15, pos='24', taxable=27387.00, cgst=0.00, sgst=0.00, igst=4135.10, round_off=-0.10, total=31522.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_010.jpg",
+          "file_format": "photo_image",
+          "rule_code": "SUPPLIER_GSTIN_FORMAT",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '27ZANLSO0962QKZ' has invalid format: Bad GSTIN format at position 8: expected a digit 0-9 (PAN), got 'O'.; Bad GSTIN format at position 12: expected an uppercase letter A-Z (PAN), got '2'.; Bad GSTIN format at position 14: expected literal uppercase 'Z', got 'K'.",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0063' (norm='BILL0063'), date=2026-05-29, pos='27', taxable=231743.00, cgst=16488.22, sgst=16488.22, igst=0.00, round_off=-0.44, total=264719.00, lines=3"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_010.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b980,723.00, found \u20b9231,743.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0063' (norm='BILL0063'), date=2026-05-29, pos='27', taxable=231743.00, cgst=16488.22, sgst=16488.22, igst=0.00, round_off=-0.44, total=264719.00, lines=3"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_010.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b97,231.53, found \u20b916,488.22 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0063' (norm='BILL0063'), date=2026-05-29, pos='27', taxable=231743.00, cgst=16488.22, sgst=16488.22, igst=0.00, round_off=-0.44, total=264719.00, lines=3"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_010.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b97,231.53, found \u20b916,488.22 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0063' (norm='BILL0063'), date=2026-05-29, pos='27', taxable=231743.00, cgst=16488.22, sgst=16488.22, igst=0.00, round_off=-0.44, total=264719.00, lines=3"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_011.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 3 tax mismatch: \u20b93,768.00 * 5.00% = \u20b9188.40, found \u20b918,840.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1071' (norm='GT1071'), date=2028-10-09, pos='27', taxable=245625.00, cgst=0.00, sgst=0.00, igst=43722.66, round_off=0.34, total=289348.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_011.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9236,751.00, found \u20b9245,625.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1071' (norm='GT1071'), date=2028-10-09, pos='27', taxable=245625.00, cgst=0.00, sgst=0.00, igst=43722.66, round_off=0.34, total=289348.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_011.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b960,776.94, found \u20b943,722.66 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1071' (norm='GT1071'), date=2028-10-09, pos='27', taxable=245625.00, cgst=0.00, sgst=0.00, igst=43722.66, round_off=0.34, total=289348.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_011.jpg",
+          "file_format": "photo_image",
+          "rule_code": "DATE_OUTSIDE_FY",
+          "field": "invoice_date",
+          "message": "Invoice date 2028-10-09 falls outside the client's financial year (2026-04-01 to 2027-03-31).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1071' (norm='GT1071'), date=2028-10-09, pos='27', taxable=245625.00, cgst=0.00, sgst=0.00, igst=43722.66, round_off=0.34, total=289348.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_011.jpg",
+          "file_format": "photo_image",
+          "rule_code": "DATE_IN_FUTURE",
+          "field": "invoice_date",
+          "message": "Invoice date 2028-10-09 is in the future: expected date on or before 2026-12-14, found 2028-10-09.",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1071' (norm='GT1071'), date=2028-10-09, pos='27', taxable=245625.00, cgst=0.00, sgst=0.00, igst=43722.66, round_off=0.34, total=289348.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_014.jpg",
+          "file_format": "photo_image",
+          "rule_code": "SUPPLIER_GSTIN_FORMAT",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '27ZANLSO0962QKZ' has invalid format: Bad GSTIN format at position 8: expected a digit 0-9 (PAN), got 'O'.; Bad GSTIN format at position 12: expected an uppercase letter A-Z (PAN), got '2'.; Bad GSTIN format at position 14: expected literal uppercase 'Z', got 'K'.",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0080' (norm='BILL0080'), date=2026-10-18, pos='27', taxable=405038.00, cgst=36453.42, sgst=36453.42, igst=0.00, round_off=0.16, total=477945.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_014.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9403,899.00, found \u20b9405,038.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0080' (norm='BILL0080'), date=2026-10-18, pos='27', taxable=405038.00, cgst=36453.42, sgst=36453.42, igst=0.00, round_off=0.16, total=477945.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_014.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b936,350.91, found \u20b936,453.42 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0080' (norm='BILL0080'), date=2026-10-18, pos='27', taxable=405038.00, cgst=36453.42, sgst=36453.42, igst=0.00, round_off=0.16, total=477945.00, lines=4"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_014.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b936,350.91, found \u20b936,453.42 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLSO0962QKZ', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/0080' (norm='BILL0080'), date=2026-10-18, pos='27', taxable=405038.00, cgst=36453.42, sgst=36453.42, igst=0.00, round_off=0.16, total=477945.00, lines=4"
+        },
+        {
+          "file_name": "navrang-textiles_inv_017.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b928,076.00, found \u20b936,306.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24XYJJO0097UFZU', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0088' (norm='INV26270088'), date=2026-06-11, pos='24', taxable=36306.00, cgst=4994.65, sgst=4994.65, igst=0.00, round_off=-0.30, total=46295.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_017.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b94,253.95, found \u20b94,994.65 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24XYJJO0097UFZU', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0088' (norm='INV26270088'), date=2026-06-11, pos='24', taxable=36306.00, cgst=4994.65, sgst=4994.65, igst=0.00, round_off=-0.30, total=46295.00, lines=2"
+        },
+        {
+          "file_name": "navrang-textiles_inv_017.jpg",
+          "file_format": "photo_image",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b94,253.95, found \u20b94,994.65 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24XYJJO0097UFZU', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0088' (norm='INV26270088'), date=2026-06-11, pos='24', taxable=36306.00, cgst=4994.65, sgst=4994.65, igst=0.00, round_off=-0.30, total=46295.00, lines=2"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_020.jpg",
+          "file_format": "photo_image",
+          "rule_code": "LINE_AMOUNT_WRONG",
+          "field": "lines",
+          "message": "Line 1 taxable amount mismatch: qty 4.000 * rate \u20b9182.00 = \u20b9728.00, found \u20b9182.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='06IQSGR4963DJZ6', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/G098' (norm='BILLG098'), date=2026-10-02, pos='27', taxable=28775.00, cgst=0.00, sgst=None, igst=4993.92, round_off=0.08, total=33769.00, lines=4"
+        }
+      ],
+      "scanned_pdf": [
+        {
+          "file_name": "sahyadri-precision_inv_001.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b934,270.00, found \u20b9165,049.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27KXWHB9184TBZ0', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1041' (norm='GT1041'), date=2026-10-14, pos='27', taxable=165049.00, cgst=7809.60, sgst=7809.60, igst=0.00, round_off=-0.20, total=180668.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_001.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b93,084.30, found \u20b97,809.60 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27KXWHB9184TBZ0', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1041' (norm='GT1041'), date=2026-10-14, pos='27', taxable=165049.00, cgst=7809.60, sgst=7809.60, igst=0.00, round_off=-0.20, total=180668.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_001.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b93,084.30, found \u20b97,809.60 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27KXWHB9184TBZ0', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1041' (norm='GT1041'), date=2026-10-14, pos='27', taxable=165049.00, cgst=7809.60, sgst=7809.60, igst=0.00, round_off=-0.20, total=180668.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "SUPPLIER_GSTIN_CHECKSUM",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '08EEQFP5402C4ZQ' failed checksum validation: expected check digit 'Y', found 'Q'.",
+          "context_summary": "supplier_gstin='08EEQFP5402C4ZQ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0049' (norm='TX26270049'), date=2026-04-29, pos='24', taxable=60015.00, cgst=0.00, sgst=0.00, igst=16225.62, round_off=0.38, total=76241.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b952,202.00, found \u20b960,015.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='08EEQFP5402C4ZQ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0049' (norm='TX26270049'), date=2026-04-29, pos='24', taxable=60015.00, cgst=0.00, sgst=0.00, igst=16225.62, round_off=0.38, total=76241.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b91,994.76, found \u20b90.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='08EEQFP5402C4ZQ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0049' (norm='TX26270049'), date=2026-04-29, pos='24', taxable=60015.00, cgst=0.00, sgst=0.00, igst=16225.62, round_off=0.38, total=76241.00, lines=5"
+        },
+        {
+          "file_name": "navrang-textiles_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b913,689.28, found \u20b916,225.62 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='08EEQFP5402C4ZQ', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0049' (norm='TX26270049'), date=2026-04-29, pos='24', taxable=60015.00, cgst=0.00, sgst=0.00, igst=16225.62, round_off=0.38, total=76241.00, lines=5"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "RATE_NOT_ALLOWED",
+          "field": "lines",
+          "message": "Line 4 GST rate 47.00% is not an allowed GST slab: expected one of [0, 0.25, 3, 5, 12, 18, 28, 40]%, found 47.00%.",
+          "context_summary": "supplier_gstin='27ZANLS0962QKZS', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/O050' (norm='BILLO050'), date=2026-04-25, pos='27', taxable=179298.00, cgst=5902.64, sgst=5902.64, igst=0.00, round_off=-0.28, total=191103.00, lines=7"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "LINE_TAX_WRONG",
+          "field": "lines",
+          "message": "Line 4 tax mismatch: \u20b91,880.00 * 47.00% = \u20b9883.60, found \u20b947.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLS0962QKZS', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/O050' (norm='BILLO050'), date=2026-04-25, pos='27', taxable=179298.00, cgst=5902.64, sgst=5902.64, igst=0.00, round_off=-0.28, total=191103.00, lines=7"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b927,318.00, found \u20b9179,298.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLS0962QKZS', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/O050' (norm='BILLO050'), date=2026-04-25, pos='27', taxable=179298.00, cgst=5902.64, sgst=5902.64, igst=0.00, round_off=-0.28, total=191103.00, lines=7"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b92,103.14, found \u20b95,902.64 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLS0962QKZS', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/O050' (norm='BILLO050'), date=2026-04-25, pos='27', taxable=179298.00, cgst=5902.64, sgst=5902.64, igst=0.00, round_off=-0.28, total=191103.00, lines=7"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_004.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b92,056.14, found \u20b95,902.64 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='27ZANLS0962QKZS', buyer_gstin='27AAACM3025E1ZZ', inv_no='BILL/O050' (norm='BILLO050'), date=2026-04-25, pos='27', taxable=179298.00, cgst=5902.64, sgst=5902.64, igst=0.00, round_off=-0.28, total=191103.00, lines=7"
+        },
+        {
+          "file_name": "navrang-textiles_inv_005.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b9335,333.00, found \u20b9341,856.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36WUOAG7170O9ZY', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0052' (norm='INV26270052'), date=2026-04-18, pos='24', taxable=341856.00, cgst=0.00, sgst=0.00, igst=57109.14, round_off=-0.14, total=398965.00, lines=3"
+        },
+        {
+          "file_name": "navrang-textiles_inv_005.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b91,105.75, found \u20b90.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36WUOAG7170O9ZY', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0052' (norm='INV26270052'), date=2026-04-18, pos='24', taxable=341856.00, cgst=0.00, sgst=0.00, igst=57109.14, round_off=-0.14, total=398965.00, lines=3"
+        },
+        {
+          "file_name": "navrang-textiles_inv_005.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b955,677.24, found \u20b957,109.14 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36WUOAG7170O9ZY', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0052' (norm='INV26270052'), date=2026-04-18, pos='24', taxable=341856.00, cgst=0.00, sgst=0.00, igst=57109.14, round_off=-0.14, total=398965.00, lines=3"
+        },
+        {
+          "file_name": "navrang-textiles_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b934,713.00, found \u20b9171,558.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36WUOAG7170O9ZY', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0064' (norm='INV26270064'), date=2026-06-28, pos='24', taxable=171558.00, cgst=0.00, sgst=0.00, igst=34479.62, round_off=0.38, total=206038.00, lines=3"
+        },
+        {
+          "file_name": "navrang-textiles_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b95,001.12, found \u20b934,479.62 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='36WUOAG7170O9ZY', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0064' (norm='INV26270064'), date=2026-06-28, pos='24', taxable=171558.00, cgst=0.00, sgst=0.00, igst=34479.62, round_off=0.38, total=206038.00, lines=3"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "SUPPLIER_GSTIN_FORMAT",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN 'O9GAYGH0476QO0Z' has invalid format: Bad GSTIN format at position 1: expected a digit 0-9 (state code), got 'O'.; Bad GSTIN format at position 14: expected literal uppercase 'Z', got '0'.",
+          "context_summary": "supplier_gstin='O9GAYGH0476QO0Z', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1065' (norm='GT1065'), date=2026-09-23, pos='27', taxable=17354.00, cgst=0.00, sgst=0.00, igst=2831.40, round_off=-0.40, total=20185.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b91,624.00, found \u20b917,354.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='O9GAYGH0476QO0Z', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1065' (norm='GT1065'), date=2026-09-23, pos='27', taxable=17354.00, cgst=0.00, sgst=0.00, igst=2831.40, round_off=-0.40, total=20185.00, lines=1"
+        },
+        {
+          "file_name": "sahyadri-precision_inv_009.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "igst",
+          "message": "Header IGST total does not match sum of lines: expected \u20b90.00, found \u20b92,831.40 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='O9GAYGH0476QO0Z', buyer_gstin='27AAACM3025E1ZZ', inv_no='GT-1065' (norm='GT1065'), date=2026-09-23, pos='27', taxable=17354.00, cgst=0.00, sgst=0.00, igst=2831.40, round_off=-0.40, total=20185.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_012.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b99,360.00, found \u20b9106,359.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='29AABCK5123D1ZV', inv_no='Si26/0075' (norm='SI260075'), date=2026-05-25, pos='29', taxable=106359.00, cgst=20242.20, sgst=20242.20, igst=0.00, round_off=-0.40, total=146843.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_012.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b9842.40, found \u20b920,242.20 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='29AABCK5123D1ZV', inv_no='Si26/0075' (norm='SI260075'), date=2026-05-25, pos='29', taxable=106359.00, cgst=20242.20, sgst=20242.20, igst=0.00, round_off=-0.40, total=146843.00, lines=1"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_012.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b9842.40, found \u20b920,242.20 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='29VXWPP3481R3ZE', buyer_gstin='29AABCK5123D1ZV', inv_no='Si26/0075' (norm='SI260075'), date=2026-05-25, pos='29', taxable=106359.00, cgst=20242.20, sgst=20242.20, igst=0.00, round_off=-0.40, total=146843.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_013.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "SUPPLIER_GSTIN_FORMAT",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '19SVXDCHS605NIZ' has invalid format: Bad GSTIN format at position 8: expected a digit 0-9 (PAN), got 'H'.; Bad GSTIN format at position 9: expected a digit 0-9 (PAN), got 'S'.; Bad GSTIN format at position 12: expected an uppercase letter A-Z (PAN), got '5'.; Bad GSTIN format at position 14: expected literal uppercase 'Z', got 'I'.",
+          "context_summary": "supplier_gstin='19SVXDCHS605NIZ', buyer_gstin='24AABCT1234F1ZW', inv_no='INV/26-27/0076' (norm='INV26270076'), date=2026-11-12, pos='24', taxable=58386.00, cgst=None, sgst=0.00, igst=10458.00, round_off=0.00, total=68844.00, lines=2"
+        },
+        {
+          "file_name": "kaveri-cloud_inv_019.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "SUPPLIER_GSTIN_CHECKSUM",
+          "field": "supplier_gstin",
+          "message": "Supplier GSTIN '27KXWHB9184TBZO' failed checksum validation: expected check digit '0', found 'O'.",
+          "context_summary": "supplier_gstin='27KXWHB9184TBZO', buyer_gstin='29AABCK5123D1ZV', inv_no='2026/AUG/096' (norm='2026AUG096'), date=2026-08-24, pos='29', taxable=100142.00, cgst=0.00, sgst=0.00, igst=18025.56, round_off=0.44, total=118168.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_020.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAXABLE_TOTAL_WRONG",
+          "field": "taxable_value",
+          "message": "Header taxable value does not match sum of lines: expected \u20b923,730.00, found \u20b925,272.00 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24XYJJO0097UFZU', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0097' (norm='TX26270097'), date=2026-08-11, pos='24', taxable=25272.00, cgst=2274.48, sgst=2274.48, igst=0.00, round_off=0.04, total=29821.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_020.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "cgst",
+          "message": "Header CGST total does not match sum of lines: expected \u20b92,135.70, found \u20b92,274.48 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24XYJJO0097UFZU', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0097' (norm='TX26270097'), date=2026-08-11, pos='24', taxable=25272.00, cgst=2274.48, sgst=2274.48, igst=0.00, round_off=0.04, total=29821.00, lines=1"
+        },
+        {
+          "file_name": "navrang-textiles_inv_020.pdf",
+          "file_format": "scanned_pdf",
+          "rule_code": "TAX_TOTAL_WRONG",
+          "field": "sgst",
+          "message": "Header SGST total does not match sum of lines: expected \u20b92,135.70, found \u20b92,274.48 (tolerance \u20b91.00).",
+          "context_summary": "supplier_gstin='24XYJJO0097UFZU', buyer_gstin='24AABCT1234F1ZW', inv_no='TX-2627-0097' (norm='TX26270097'), date=2026-08-11, pos='24', taxable=25272.00, cgst=2274.48, sgst=2274.48, igst=0.00, round_off=0.04, total=29821.00, lines=1"
+        }
+      ]
+    },
+    "field_accuracy_by_format": {
+      "photo_image": {
+        "supplier_name": [
+          7,
+          13
+        ],
+        "supplier_gstin": [
+          9,
+          13
+        ],
+        "buyer_gstin": [
+          13,
+          13
+        ],
+        "invoice_number": [
+          8,
+          13
+        ],
+        "invoice_number_normalized": [
+          8,
+          13
+        ],
+        "invoice_date": [
+          12,
+          13
+        ],
+        "place_of_supply_code": [
+          13,
+          13
+        ],
+        "taxable_value": [
+          12,
+          13
+        ],
+        "cgst": [
+          11,
+          13
+        ],
+        "sgst": [
+          12,
+          13
+        ],
+        "igst": [
+          13,
+          13
+        ],
+        "round_off": [
+          12,
+          13
+        ],
+        "total_amount": [
+          12,
+          13
+        ],
+        "lines_count": [
+          3,
+          13
+        ],
+        "line_taxable_value": [
+          2,
+          13
+        ]
+      },
+      "scanned_pdf": {
+        "supplier_name": [
+          13,
+          13
+        ],
+        "supplier_gstin": [
+          9,
+          13
+        ],
+        "buyer_gstin": [
+          13,
+          13
+        ],
+        "invoice_number": [
+          11,
+          13
+        ],
+        "invoice_number_normalized": [
+          12,
+          13
+        ],
+        "invoice_date": [
+          13,
+          13
+        ],
+        "place_of_supply_code": [
+          13,
+          13
+        ],
+        "taxable_value": [
+          13,
+          13
+        ],
+        "cgst": [
+          12,
+          13
+        ],
+        "sgst": [
+          13,
+          13
+        ],
+        "igst": [
+          13,
+          13
+        ],
+        "round_off": [
+          13,
+          13
+        ],
+        "total_amount": [
+          13,
+          13
+        ],
+        "lines_count": [
+          2,
+          13
+        ],
+        "line_taxable_value": [
+          2,
+          13
+        ]
+      },
+      "text_pdf": {
+        "supplier_name": [
+          32,
+          34
+        ],
+        "supplier_gstin": [
+          32,
+          34
+        ],
+        "buyer_gstin": [
+          34,
+          34
+        ],
+        "invoice_number": [
+          34,
+          34
+        ],
+        "invoice_number_normalized": [
+          34,
+          34
+        ],
+        "invoice_date": [
+          34,
+          34
+        ],
+        "place_of_supply_code": [
+          34,
+          34
+        ],
+        "taxable_value": [
+          34,
+          34
+        ],
+        "cgst": [
+          34,
+          34
+        ],
+        "sgst": [
+          34,
+          34
+        ],
+        "igst": [
+          34,
+          34
+        ],
+        "round_off": [
+          34,
+          34
+        ],
+        "total_amount": [
+          34,
+          34
+        ],
+        "lines_count": [
+          34,
+          34
+        ],
+        "line_taxable_value": [
+          34,
+          34
+        ]
+      }
+    },
+    "field_accuracy_overall": {
+      "supplier_name": [
+        52,
+        60
+      ],
+      "supplier_gstin": [
+        50,
+        60
+      ],
+      "buyer_gstin": [
+        60,
+        60
+      ],
+      "invoice_number": [
+        53,
+        60
+      ],
+      "invoice_number_normalized": [
+        54,
+        60
+      ],
+      "invoice_date": [
+        59,
+        60
+      ],
+      "place_of_supply_code": [
+        60,
+        60
+      ],
+      "taxable_value": [
+        59,
+        60
+      ],
+      "cgst": [
+        57,
+        60
+      ],
+      "sgst": [
+        59,
+        60
+      ],
+      "igst": [
+        60,
+        60
+      ],
+      "round_off": [
+        59,
+        60
+      ],
+      "total_amount": [
+        59,
+        60
+      ],
+      "lines_count": [
+        39,
+        60
+      ],
+      "line_taxable_value": [
+        38,
+        60
+      ]
+    },
+    "clean_needs_review_low_conf": 0,
+    "clean_total": 36,
+    "timings_by_format": {
+      "photo_image": [
+        19.351355,
+        20.284659,
+        27.122023,
+        33.501639,
+        34.871318,
+        36.058752,
+        40.565117,
+        41.006494,
+        42.196495,
+        42.523712,
+        46.74767,
+        46.961875,
+        48.726462
+      ],
+      "scanned_pdf": [
+        13.359857,
+        13.484025,
+        13.719814,
+        14.014874,
+        19.701896,
+        21.689479,
+        25.757718,
+        28.480054,
+        29.62308,
+        33.787042,
+        47.240116,
+        51.353504,
+        53.851199
+      ],
+      "text_pdf": [
+        0.877389,
+        1.000264,
+        1.030005,
+        1.291645,
+        1.51805,
+        13.648041,
+        13.798734,
+        13.887259,
+        14.143478,
+        14.175308,
+        14.268037,
+        14.414182,
+        20.458005,
+        21.875977,
+        22.119034,
+        25.884481,
+        29.863553,
+        30.047671,
+        33.697416,
+        34.022266,
+        34.047094,
+        34.392919,
+        34.409817,
+        34.511257,
+        34.749077,
+        34.954318,
+        35.128689,
+        35.335653,
+        41.232407,
+        41.434466,
+        42.628769,
+        42.779744,
+        46.900416,
+        47.325566
+      ]
+    }
+  }
+}

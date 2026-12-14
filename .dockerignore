@@ -1,0 +1,12 @@
+.venv/
+venv/
+data/
+outputs/
+tests/fixtures/
+.git/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.env

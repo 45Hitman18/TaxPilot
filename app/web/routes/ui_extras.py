@@ -1,48 +1,41 @@
 """Presentation-only UI routes (login screen, audit log, health UI, styleguide)."""
 
 import os
-import shutil
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-import pytesseract
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import func, select, text
-from sqlalchemy.orm import Session, joinedload
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.exports.csv_export import preview_csv_export
 from app.gst.money import to_money
 from app.models import (
-    AuditLog,
-    Document,
     DocumentStatus,
-    Invoice,
     InvoiceStatus,
     User,
+    UserRole,
     ValidationSeverity,
 )
+from app.services.audit import (
+    generate_audit_csv,
+    list_audit_logs_filtered,
+    verify_audit_chain,
+)
+from app.services.health import collect_health_details
 from app.web.auth import (
     get_accessible_clients,
     get_current_user,
+    list_client_documents,
     list_client_exports,
+    list_client_invoices_for_dashboard,
     require_client_access,
 )
 
 router = APIRouter()
-
-
-@router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, error: str | None = Query(default=None)) -> HTMLResponse:
-    """Render the clean sign-in card (session wiring added on Day 4)."""
-    templates = request.app.state.templates
-    return templates.TemplateResponse(
-        request=request,
-        name="login.html",
-        context={"error": error},
-    )
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
@@ -69,9 +62,7 @@ def client_dashboard(
     clients = get_accessible_clients(db, user)
     app_settings: Settings = getattr(request.app.state, "settings", get_settings())
 
-    docs = list(
-        db.scalars(select(Document).where(Document.client_id == client.id)).all()
-    )
+    docs = list_client_documents(db, client.id)
     processing_set = {DocumentStatus.UPLOADED, DocumentStatus.PROCESSING}
     status_counts = {
         "total": len(docs),
@@ -83,15 +74,7 @@ def client_dashboard(
         "failed": sum(1 for d in docs if d.status == DocumentStatus.FAILED),
     }
 
-    invoices = list(
-        db.scalars(
-            select(Invoice)
-            .options(joinedload(Invoice.validation_results))
-            .where(Invoice.client_id == client.id)
-        )
-        .unique()
-        .all()
-    )
+    invoices = list_client_invoices_for_dashboard(db, user, client.id)
     needs_attention = [
         inv for inv in invoices if inv.status == InvoiceStatus.NEEDS_REVIEW
     ][:5]
@@ -138,6 +121,8 @@ def client_dashboard(
     except Exception:
         db_ok = False
     worker_ok = getattr(request.app.state, "worker", None) is not None
+    watcher = getattr(request.app.state, "watcher", None)
+    watch_snap = watcher.status_snapshot() if watcher is not None else None
 
     templates = request.app.state.templates
     return templates.TemplateResponse(
@@ -155,6 +140,9 @@ def client_dashboard(
             "approved_total": approved_total,
             "db_ok": db_ok,
             "worker_ok": worker_ok,
+            "watch_enabled": app_settings.WATCH_ENABLED,
+            "watch_running": watch_snap.running if watch_snap is not None else False,
+            "watch_files_waiting": watch_snap.files_waiting if watch_snap is not None else 0,
             "llm_provider": app_settings.LLM_PROVIDER,
             "active_nav": "dashboard",
         },
@@ -188,31 +176,65 @@ def client_exports_page(
     )
 
 
-@router.get("/clients/{client_id}/audit-log", response_class=HTMLResponse)
-def client_audit_log(
-    request: Request,
-    client_id: int,
-    action: str | None = Query(default=None),
-    entity_type: str | None = Query(default=None),
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-) -> HTMLResponse:
-    """Render filterable audit log table for a client."""
-    client = require_client_access(db, user, client_id)
-    clients = get_accessible_clients(db, user)
-    stmt = (
-        select(AuditLog)
-        .options(joinedload(AuditLog.user))
-        .where(AuditLog.client_id == client.id)
-        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
-        .limit(200)
-    )
-    if action:
-        stmt = stmt.where(AuditLog.action == action)
-    if entity_type:
-        stmt = stmt.where(AuditLog.entity_type == entity_type)
-    entries = list(db.scalars(stmt).all())
+def _parse_optional_date(raw: str | None) -> date | None:
+    """Parse YYYY-MM-DD query string or return None."""
+    if not raw or not raw.strip():
+        return None
+    try:
+        return date.fromisoformat(raw.strip())
+    except ValueError:
+        return None
 
+
+def _parse_optional_int(raw: str | None) -> int | None:
+    """Parse integer query string or return None."""
+    if not raw or not raw.strip():
+        return None
+    try:
+        return int(raw.strip())
+    except ValueError:
+        return None
+
+
+def _render_audit_page(
+    request: Request,
+    db: Session,
+    user: User,
+    *,
+    client_id: int | None,
+    user_id: str | None = None,
+    action: str | None = None,
+    entity_type: str | None = None,
+    field: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    page: int = 1,
+    verify_result: object | None = None,
+) -> HTMLResponse:
+    """Render client-scoped or admin-wide audit log page."""
+    clients = get_accessible_clients(db, user)
+    current_client = (
+        require_client_access(db, user, client_id)
+        if client_id is not None
+        else (clients[0] if clients else None)
+    )
+    parsed_user_id = _parse_optional_int(user_id)
+    parsed_from = _parse_optional_date(date_from)
+    parsed_to = _parse_optional_date(date_to)
+
+    page_data = list_audit_logs_filtered(
+        db,
+        client_id=client_id,
+        user_id=parsed_user_id,
+        action=action,
+        entity_type=entity_type,
+        field=field,
+        date_from=parsed_from,
+        date_to=parsed_to,
+        page=page,
+        page_size=50,
+    )
+    base_url = f"/clients/{client_id}/audit" if client_id is not None else "/admin/audit"
     templates = request.app.state.templates
     return templates.TemplateResponse(
         request=request,
@@ -220,12 +242,182 @@ def client_audit_log(
         context={
             "user": user,
             "clients": clients,
-            "current_client": client,
-            "entries": entries,
+            "current_client": current_client,
+            "is_admin_view": client_id is None,
+            "audit_base_url": base_url,
+            "entries": page_data.entries,
+            "invoice_links": page_data.invoice_links,
+            "audit_users": page_data.users,
+            "total_count": page_data.total_count,
+            "page": page_data.page,
+            "total_pages": page_data.total_pages,
+            "filter_user_id": parsed_user_id,
             "filter_action": action or "",
             "filter_entity": entity_type or "",
+            "filter_field": field or "",
+            "filter_date_from": date_from or "",
+            "filter_date_to": date_to or "",
+            "verify_result": verify_result,
             "active_nav": "audit",
         },
+    )
+
+
+@router.get("/clients/{client_id}/audit", response_class=HTMLResponse)
+@router.get("/clients/{client_id}/audit-log", response_class=HTMLResponse)
+def client_audit_log(
+    request: Request,
+    client_id: int,
+    user_id: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    entity_type: str | None = Query(default=None),
+    field: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> HTMLResponse:
+    """Render filterable, paginated audit log table for a client."""
+    return _render_audit_page(
+        request,
+        db,
+        user,
+        client_id=client_id,
+        user_id=user_id,
+        action=action,
+        entity_type=entity_type,
+        field=field,
+        date_from=date_from,
+        date_to=date_to,
+        page=page,
+    )
+
+
+@router.post("/clients/{client_id}/audit/verify", response_class=HTMLResponse)
+def client_audit_verify(
+    request: Request,
+    client_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> HTMLResponse:
+    """Verify hash-chain integrity and render result on client audit page."""
+    require_client_access(db, user, client_id)
+    result = verify_audit_chain(db)
+    return _render_audit_page(request, db, user, client_id=client_id, verify_result=result)
+
+
+@router.get("/clients/{client_id}/audit/export.csv")
+def client_audit_export_csv(
+    client_id: int,
+    user_id: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    entity_type: str | None = Query(default=None),
+    field: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Response:
+    """Download filtered client audit log as UTF-8 BOM CSV (audited)."""
+    require_client_access(db, user, client_id)
+    csv_bytes = generate_audit_csv(
+        db,
+        user=user,
+        client_id=client_id,
+        user_id=_parse_optional_int(user_id),
+        action=action,
+        entity_type=entity_type,
+        field=field,
+        date_from=_parse_optional_date(date_from),
+        date_to=_parse_optional_date(date_to),
+    )
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="audit_client_{client_id}.csv"'},
+    )
+
+
+def _require_admin_user(user: User) -> None:
+    """Raise 403 when non-admin accesses admin-only audit routes."""
+    if user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin privileges required: expected admin role to view firm-wide audit log.",
+        )
+
+
+@router.get("/admin/audit", response_class=HTMLResponse)
+def admin_audit_log(
+    request: Request,
+    user_id: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    entity_type: str | None = Query(default=None),
+    field: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> HTMLResponse:
+    """Render firm-wide audit log across all clients (admin only)."""
+    _require_admin_user(user)
+    return _render_audit_page(
+        request,
+        db,
+        user,
+        client_id=None,
+        user_id=user_id,
+        action=action,
+        entity_type=entity_type,
+        field=field,
+        date_from=date_from,
+        date_to=date_to,
+        page=page,
+    )
+
+
+@router.post("/admin/audit/verify", response_class=HTMLResponse)
+def admin_audit_verify(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> HTMLResponse:
+    """Verify hash-chain integrity and render result on admin audit page."""
+    _require_admin_user(user)
+    result = verify_audit_chain(db)
+    return _render_audit_page(request, db, user, client_id=None, verify_result=result)
+
+
+@router.get("/admin/audit/export.csv")
+def admin_audit_export_csv(
+    user_id: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    entity_type: str | None = Query(default=None),
+    field: str | None = Query(default=None),
+    date_from: str | None = Query(default=None),
+    date_to: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Response:
+    """Download firm-wide audit log as UTF-8 BOM CSV (admin only, audited)."""
+    _require_admin_user(user)
+    csv_bytes = generate_audit_csv(
+        db,
+        user=user,
+        client_id=None,
+        user_id=_parse_optional_int(user_id),
+        action=action,
+        entity_type=entity_type,
+        field=field,
+        date_from=_parse_optional_date(date_from),
+        date_to=_parse_optional_date(date_to),
+    )
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="audit_all_clients.csv"'},
     )
 
 
@@ -235,42 +427,33 @@ def health_ui_page(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> HTMLResponse:
-    """Render human-readable system health and queue status table."""
+    """Render human-readable system health and queue status table with fix hints."""
     app_settings: Settings = getattr(request.app.state, "settings", get_settings())
     clients = get_accessible_clients(db, user)
-
-    try:
-        db.execute(text("SELECT 1"))
-        db_ok = True
-        db_msg = "Connected and responding"
-    except Exception as exc:
-        db_ok = False
-        db_msg = f"Database error: {exc}"
-
-    try:
-        if app_settings.TESSERACT_CMD:
-            pytesseract.pytesseract.tesseract_cmd = app_settings.TESSERACT_CMD
-        ocr_ver = str(pytesseract.get_tesseract_version())
-        ocr_ok = True
-        ocr_msg = f"Available (v{ocr_ver})"
-    except Exception:
-        ocr_ok = False
-        ocr_msg = "Missing — install Tesseract and set TESSERACT_CMD in .env"
-
-    queue_depth = int(
-        db.scalar(
-            select(func.count(Document.id)).where(
-                Document.status.in_([DocumentStatus.UPLOADED, DocumentStatus.PROCESSING])
-            )
-        )
-        or 0
+    details = collect_health_details(
+        db=db, request=request, app_settings=app_settings, user=user
     )
-    storage_dir = app_settings.STORAGE_DIR
-    storage_dir.mkdir(parents=True, exist_ok=True)
-    disk = shutil.disk_usage(str(storage_dir))
-    free_gb = Decimal(disk.free) / Decimal(1024**3)
 
-    worker_alive = getattr(request.app.state, "worker", None) is not None
+    oldest_age = details["oldest_waiting_age_seconds"]
+    queue_detail = f"{details['queue_depth']} document(s) queued or processing"
+    if oldest_age is not None:
+        queue_detail += f" (oldest waiting: {oldest_age}s)"
+
+    watch = details["watcher"]
+    watch_detail = (
+        f"Enabled ({'running' if watch['running'] else 'stopped'}) · "
+        f"{watch['files_waiting']} file(s) waiting in {watch['watch_dir']}"
+        if watch["enabled"]
+        else f"Disabled (WATCH_ENABLED=false) · Drop root: {watch['watch_dir']}"
+    )
+    if watch["last_scan_at"]:
+        watch_detail += f" · Last scan: {watch['last_scan_at']}"
+
+    hb = details["worker"]["last_heartbeat"]
+    worker_detail = (
+        f"Running (heartbeat {hb})" if details["worker"]["alive"] else "Idle / not attached"
+    )
+
     templates = request.app.state.templates
     return templates.TemplateResponse(
         request=request,
@@ -279,36 +462,58 @@ def health_ui_page(
             "user": user,
             "clients": clients,
             "current_client": clients[0] if clients else None,
+            "overall_status": details["status"],
+            "app_version": details["app_version"],
+            "build_time": details["build_time"],
             "checks": [
                 {
-                    "name": "Database",
-                    "status": "ok" if db_ok else "error",
-                    "detail": db_msg,
+                    "name": "Database & Migrations",
+                    "status": details["db"]["status"],
+                    "detail": details["db"]["detail"],
+                    "fix": details["db"]["fix"],
                 },
                 {
                     "name": "OCR Engine (Tesseract)",
-                    "status": "ok" if ocr_ok else "warning",
-                    "detail": ocr_msg,
+                    "status": details["tesseract"]["status"],
+                    "detail": details["tesseract"]["detail"],
+                    "fix": details["tesseract"]["fix"],
                 },
                 {
                     "name": "LLM Provider",
-                    "status": "ok",
-                    "detail": app_settings.LLM_PROVIDER,
+                    "status": details["llm"]["status"],
+                    "detail": details["llm"]["detail"],
+                    "fix": details["llm"]["fix"],
                 },
                 {
                     "name": "Background Worker",
-                    "status": "ok" if worker_alive else "warning",
-                    "detail": "Running" if worker_alive else "Idle / not attached",
+                    "status": "ok" if details["worker"]["alive"] else "warning",
+                    "detail": worker_detail,
+                    "fix": "" if details["worker"]["alive"] else "Restart the application.",
                 },
                 {
                     "name": "Storage Free Space",
-                    "status": "ok" if free_gb > Decimal("1.0") else "warning",
-                    "detail": f"{free_gb:.2f} GB free at {storage_dir}",
+                    "status": "ok" if details["storage"]["ok"] else "warning",
+                    "detail": (
+                        f"{details['storage']['free_gb']} GB "
+                        f"({details['storage']['free_mb']} MB) free at {details['storage']['path']}"
+                    ),
+                    "fix": (
+                        ""
+                        if details["storage"]["ok"]
+                        else f"Free disk space below {app_settings.MIN_FREE_MB} MB threshold."
+                    ),
                 },
                 {
                     "name": "Queue Depth",
-                    "status": "ok" if queue_depth == 0 else "warning",
-                    "detail": f"{queue_depth} document(s) queued or processing",
+                    "status": "ok" if details["queue_depth"] == 0 else "warning",
+                    "detail": queue_detail,
+                    "fix": "",
+                },
+                {
+                    "name": "Watched Folder",
+                    "status": "ok" if (not watch["enabled"] or watch["running"]) else "warning",
+                    "detail": watch_detail,
+                    "fix": "",
                 },
             ],
             "checked_at": datetime.now(),

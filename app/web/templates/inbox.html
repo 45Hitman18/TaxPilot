@@ -131,6 +131,7 @@
       {{ icon('upload', 28) }}
       <p class="dropzone-title">Drop invoices here or choose files</p>
       <p class="subtitle">Accepted: PDF, PNG, JPG, TIFF (max 20 MB per file)</p>
+      <p class="subtitle">Or drop files into: <code class="mono">{{ watch_folder_path }}</code></p>
       <div class="upload-actions">
         <label for="file-input" class="btn">Choose files</label>
         <input id="file-input" class="file-input-hidden" type="file" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff">
@@ -204,49 +205,4 @@
   {% endif %}
 </section>
 
-<script>
-  (function () {
-    const toggleBtn = document.getElementById("toggle-export-btn");
-    const exportPanel = document.getElementById("export-panel");
-    if (toggleBtn && exportPanel) {
-      toggleBtn.addEventListener("click", function () {
-        exportPanel.hidden = !exportPanel.hidden;
-      });
-    }
-  })();
-</script>
-
-<script>
-  (function () {
-    const dropzone = document.getElementById("upload-dropzone");
-    const fileInput = document.getElementById("file-input");
-    const form = document.getElementById("upload-form");
-    if (!dropzone || !fileInput || !form) return;
-
-    ["dragenter", "dragover"].forEach(function (evtName) {
-      dropzone.addEventListener(evtName, function (evt) {
-        evt.preventDefault();
-        dropzone.classList.add("dragover");
-      });
-    });
-
-    ["dragleave", "drop"].forEach(function (evtName) {
-      dropzone.addEventListener(evtName, function (evt) {
-        evt.preventDefault();
-        dropzone.classList.remove("dragover");
-      });
-    });
-
-    dropzone.addEventListener("drop", function (evt) {
-      if (evt.dataTransfer && evt.dataTransfer.files && evt.dataTransfer.files.length > 0) {
-        fileInput.files = evt.dataTransfer.files;
-        if (window.htmx) {
-          window.htmx.trigger(form, "submit");
-        } else {
-          form.submit();
-        }
-      }
-    });
-  })();
-</script>
 {% endblock %}

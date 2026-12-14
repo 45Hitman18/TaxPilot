@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}User Administration — GST Invoice Inbox{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>User Administration</h1>
+    <div class="subtitle">Manage staff &amp; administrator accounts, per-client access, and password resets.</div>
+  </div>
+  <div class="header-actions">
+    <a href="/admin/audit" class="btn btn-secondary">Firm Audit Log</a>
+    <a href="/clients" class="btn btn-secondary">All Clients</a>
+  </div>
+</div>
+
+{% if flash_msg %}
+<div class="alert alert-success" role="status">{{ flash_msg }}</div>
+{% endif %}
+{% if temp_password_notice %}
+<div class="alert alert-warning mono" role="status">{{ temp_password_notice }}</div>
+{% endif %}
+{% if error_msg %}
+<div class="alert alert-error" role="alert">{{ error_msg }}</div>
+{% endif %}
+
+{% set active_users = managed_users|selectattr('is_active')|list %}
+{% set admin_users = managed_users|selectattr('role.value', 'equalto', 'admin')|list %}
+{% set staff_users = managed_users|selectattr('role.value', 'equalto', 'staff')|list %}
+
+<section class="card">
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-card-value">{{ managed_users|length }}</div>
+      <div class="stat-card-label">Total Accounts</div>
+    </div>
+    <div class="stat-card stat-card-approved">
+      <div class="stat-card-value">{{ active_users|length }}</div>
+      <div class="stat-card-label">Active</div>
+    </div>
+    <div class="stat-card stat-card-review">
+      <div class="stat-card-value">{{ admin_users|length }}</div>
+      <div class="stat-card-label">Admins</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-value">{{ staff_users|length }}</div>
+      <div class="stat-card-label">Staff</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="section-header">
+    <h2>Create User</h2>
+    <span class="label-caps">New Staff or Admin Account</span>
+  </div>
+  <form method="post" action="/admin/users" class="user-create-form">
+    <div class="form-grid">
+      <div class="field-group">
+        <label for="new-email">Email</label>
+        <input id="new-email" type="email" name="email" placeholder="name@firm.local" required>
+      </div>
+      <div class="field-group">
+        <label for="new-name">Full Name</label>
+        <input id="new-name" type="text" name="full_name" placeholder="e.g. Priya Sharma" required>
+      </div>
+      <div class="field-group">
+        <label for="new-role">Role</label>
+        <select id="new-role" name="role">
+          <option value="staff">Staff (client-scoped)</option>
+          <option value="admin">Admin (all clients)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="new-temp-pw">Temporary Password (min 10 chars)</label>
+        <input id="new-temp-pw" type="password" name="temporary_password" minlength="10" placeholder="At least 10 characters" required>
+      </div>
+    </div>
+
+    <div class="user-clients-box">
+      <span class="label-caps">Assign Clients (for Staff isolation)</span>
+      <div class="user-client-pills">
+        {% for c in all_clients %}
+        <label class="user-client-pill">
+          <input type="checkbox" name="client_ids" value="{{ c.id }}">
+          <span class="mono">{{ c.state_code }}</span>
+          <span>{{ c.name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="upload-actions">
+      <button type="submit" class="btn">Create User</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="section-header">
+    <h2>Existing Users ({{ managed_users|length }})</h2>
+    <span class="label-caps">Role, Client Access &amp; Security</span>
+  </div>
+  <div class="table-wrap" tabindex="0">
+    <table class="user-admin-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Status</th>
+          <th>Role &amp; Client Access</th>
+          <th>Security Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in managed_users %}
+        {% set assigned_ids = u.client_memberships|map(attribute='client_id')|list %}
+        <tr>
+          <td>
+            <div class="user-identity">
+              <strong>{{ u.full_name }}</strong>
+              {% if u.must_change_password %}
+              <span class="tag-edited">PW Reset Pending</span>
+              {% endif %}
+            </div>
+            <div class="subtitle mono">{{ u.email }}</div>
+          </td>
+          <td>
+            <span class="badge {% if u.is_active %}badge-approved{% else %}badge-rejected{% endif %}">
+              <span class="badge-dot" aria-hidden="true"></span>{{ "Active" if u.is_active else "Inactive" }}
+            </span>
+          </td>
+          <td>
+            <form method="post" action="/admin/users/{{ u.id }}/update" class="user-access-form">
+              <div class="user-access-top">
+                <select name="role" aria-label="Role for {{ u.email }}">
+                  <option value="staff" {% if u.role.value == 'staff' %}selected{% endif %}>Staff</option>
+                  <option value="admin" {% if u.role.value == 'admin' %}selected{% endif %}>Admin</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Save Access</button>
+              </div>
+              <div class="user-client-pills">
+                {% for c in all_clients %}
+                <label class="user-client-pill" title="{{ c.name }} ({{ c.gstin }})">
+                  <input type="checkbox" name="client_ids" value="{{ c.id }}" {% if c.id in assigned_ids %}checked{% endif %}>
+                  <span class="mono">{{ c.state_code }}</span>
+                  <span>{{ c.name }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </form>
+          </td>
+          <td>
+            <div class="user-actions-stack">
+              <form method="post" action="/admin/users/{{ u.id }}/toggle-active">
+                <input type="hidden" name="is_active" value="{{ 'false' if u.is_active else 'true' }}">
+                <button type="submit" class="btn {% if u.is_active %}btn-danger{% else %}btn-secondary{% endif %} btn-sm">
+                  {{ "Deactivate" if u.is_active else "Reactivate" }}
+                </button>
+              </form>
+              <form method="post" action="/admin/users/{{ u.id }}/reset-password" class="user-reset-form">
+                <input type="password" name="temporary_password" minlength="10" placeholder="New temp password (10+)" aria-label="New temp password for {{ u.email }}" required>
+                <button type="submit" class="btn btn-secondary btn-sm">Reset PW</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

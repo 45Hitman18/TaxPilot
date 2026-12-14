@@ -4,9 +4,10 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import Settings, get_settings
 from app.db import get_db
 from app.gst.gstin import state_code_of, validate_gstin
 from app.gst.state_codes import state_name_of
@@ -17,14 +18,16 @@ from app.models import (
     ClientMember,
     ClientSettings,
     FinancialYear,
-    Invoice,
     User,
     UserRole,
 )
+from app.services.watch_folder import client_watch_path
 from app.web.auth import (
     get_accessible_clients,
     get_current_user,
     get_scoped_client_settings,
+    list_client_invoice_counts,
+    require_client_access,
 )
 
 router = APIRouter()
@@ -37,12 +40,7 @@ def _client_rows_with_counts(db: Session, user: User) -> list[dict[str, object]]
         return []
 
     client_ids = [c.id for c in clients]
-    counts_raw = db.execute(
-        select(Invoice.client_id, func.count(Invoice.id))
-        .where(Invoice.client_id.in_(client_ids))
-        .group_by(Invoice.client_id)
-    ).all()
-    counts_map = {cid: int(cnt) for cid, cnt in counts_raw}
+    counts_map = list_client_invoice_counts(db, user, client_ids)
 
     return [
         {
@@ -163,7 +161,21 @@ def create_client(
     if user.role != UserRole.ADMIN:
         db.add(ClientMember(user_id=user.id, client_id=new_client.id))
 
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            client_id=new_client.id,
+            entity_type="client",
+            entity_id=str(new_client.id),
+            action=AuditAction.CREATE,
+            field="name",
+            old_value=None,
+            new_value=f"{new_client.name} ({new_client.gstin})",
+        )
+    )
     db.commit()
+    app_settings: Settings = getattr(request.app.state, "settings", get_settings())
+    client_watch_path(app_settings.WATCH_DIR, new_client).mkdir(parents=True, exist_ok=True)
     return RedirectResponse(url=f"/clients/{new_client.id}/inbox", status_code=303)
 
 
@@ -185,10 +197,12 @@ def client_settings_page(
     user: User = Depends(get_current_user),
 ) -> HTMLResponse:
     """Render Tally company and ledger mapping settings for an admin."""
+    client = require_client_access(db, user, client_id)
     _require_admin(user)
     client_settings = get_scoped_client_settings(db, user, client_id)
-    client = db.get(Client, client_id)
     clients = get_accessible_clients(db, user)
+    app_settings: Settings = getattr(request.app.state, "settings", get_settings())
+    watch_path = client_watch_path(app_settings.WATCH_DIR, client).as_posix()
     templates = request.app.state.templates
     return templates.TemplateResponse(
         request=request,
@@ -198,6 +212,8 @@ def client_settings_page(
             "clients": clients,
             "current_client": client,
             "client_settings": client_settings,
+            "watch_folder_path": watch_path,
+            "watch_enabled": app_settings.WATCH_ENABLED,
             "saved": bool(saved),
             "error": None,
             "active_nav": "settings",
@@ -223,9 +239,9 @@ def update_client_settings(
     user: User = Depends(get_current_user),
 ):
     """Update and audit Tally company and ledger settings for a client (admin only)."""
+    client = require_client_access(db, user, client_id)
     _require_admin(user)
     client_settings = get_scoped_client_settings(db, user, client_id)
-    client = db.get(Client, client_id)
 
     updates: dict[str, object] = {
         "tally_company_name": tally_company_name.strip() or (client.name if client else ""),

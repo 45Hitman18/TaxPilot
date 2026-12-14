@@ -6,9 +6,14 @@
 <div class="page-header">
   <div>
     <h1>System Health</h1>
-    <div class="subtitle">Checked at {{ checked_at|datetime_detail }}</div>
+    <div class="subtitle">
+      Status: <strong class="mono">{{ overall_status|upper }}</strong> ·
+      Version <span class="mono">{{ app_version }}</span> ·
+      Build <span class="mono">{{ build_time }}</span> ·
+      Checked at {{ checked_at|datetime_detail }}
+    </div>
   </div>
-  <a href="/health" class="btn btn-secondary">View JSON</a>
+  <a href="/health/details" class="btn btn-secondary">View JSON</a>
 </div>
 
 <section class="card">
@@ -32,7 +37,10 @@
               {% else %}{{ icon('alert-circle', 13) }} Error{% endif %}
             </span>
           </td>
-          <td>{{ c.detail }}</td>
+          <td>
+            {{ c.detail }}
+            {% if c.fix %}<div class="subtitle">Fix: {{ c.fix }}</div>{% endif %}
+          </td>
         </tr>
         {% endfor %}
       </tbody>

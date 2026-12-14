@@ -1,15 +1,16 @@
 """Comprehensive unit and pipeline tests for the GST validation rule engine."""
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from app.db import Base, create_app_engine
 from app.extraction import process_document
-from app.gst.gstin import corrupt_checksum, generate_fake_gstin
+from app.gst.gstin import compute_checksum, corrupt_checksum, generate_fake_gstin
 from app.models import (
     Client,
     Document,
@@ -436,3 +437,297 @@ def test_rules_doc_is_up_to_date() -> None:
     assert doc_path.exists()
     assert len(RULE_REGISTRY) == 27
     assert doc_path.read_text(encoding="utf-8") == render_validation_rules_markdown()
+
+
+def _build_rule_case(rule_code: str, *, mode: str) -> tuple[Invoice, ValidationContext]:
+    """Build pass/fail/boundary Invoice + ValidationContext for non-duplicate rules."""
+    inv = _make_clean_invoice()
+    ctx = _make_context()
+
+    if rule_code == "REQUIRED_FIELD_MISSING":
+        if mode == "fail":
+            inv.invoice_number = None
+    elif rule_code == "SUPPLIER_GSTIN_FORMAT":
+        if mode == "fail":
+            inv.supplier_gstin = "INVALIDGSTIN"
+    elif rule_code == "SUPPLIER_GSTIN_CHECKSUM":
+        if mode == "fail":
+            inv.supplier_gstin = corrupt_checksum(_INTRA_SUPPLIER_GSTIN)
+    elif rule_code == "SUPPLIER_GSTIN_STATE_UNKNOWN":
+        if mode == "fail":
+            body = "99" + _INTRA_SUPPLIER_GSTIN[2:14]
+            inv.supplier_gstin = body + compute_checksum(body)
+    elif rule_code == "BUYER_GSTIN_FORMAT":
+        if mode == "fail":
+            inv.buyer_gstin = "BADFORMAT"
+    elif rule_code == "BUYER_GSTIN_CHECKSUM":
+        if mode == "fail":
+            inv.buyer_gstin = corrupt_checksum(_CLIENT_GSTIN)
+    elif rule_code == "BUYER_NOT_CLIENT":
+        if mode == "fail":
+            inv.buyer_gstin = generate_fake_gstin("24")
+    elif rule_code == "POS_INVALID":
+        if mode == "fail":
+            inv.place_of_supply_code = "99"
+    elif rule_code == "POS_STATE_MISMATCH":
+        if mode == "fail":
+            inv.place_of_supply_code = "27"
+    elif rule_code == "TAX_TYPE_MISMATCH":
+        if mode == "fail":
+            inv.cgst = Decimal("0.00")
+            inv.sgst = Decimal("0.00")
+            inv.igst = Decimal("180.00")
+    elif rule_code == "CGST_SGST_UNEQUAL":
+        if mode == "fail":
+            inv.cgst = Decimal("95.00")
+            inv.sgst = Decimal("85.00")
+    elif rule_code == "RATE_NOT_ALLOWED":
+        if mode == "fail":
+            inv.lines[0].gst_rate = Decimal("14.00")
+    elif rule_code == "LINE_AMOUNT_WRONG":
+        if mode == "fail":
+            inv.lines[0].taxable_value = Decimal("1001.01")
+        elif mode == "boundary":
+            inv.lines[0].taxable_value = Decimal("1000.99")
+            inv.taxable_value = Decimal("1000.99")
+            inv.total_amount = Decimal("1180.99")
+    elif rule_code == "LINE_TAX_WRONG":
+        if mode == "fail":
+            inv.lines[0].cgst = Decimal("91.01")
+        elif mode == "boundary":
+            inv.lines[0].cgst = Decimal("90.99")
+            inv.cgst = Decimal("90.99")
+            inv.total_amount = Decimal("1180.99")
+    elif rule_code == "TAXABLE_TOTAL_WRONG":
+        if mode == "fail":
+            inv.taxable_value = Decimal("1001.01")
+        elif mode == "boundary":
+            inv.taxable_value = Decimal("1000.99")
+            inv.total_amount = Decimal("1180.99")
+    elif rule_code == "TAX_TOTAL_WRONG":
+        if mode == "fail":
+            inv.cgst = Decimal("91.01")
+            inv.sgst = Decimal("91.01")
+        elif mode == "boundary":
+            inv.cgst = Decimal("90.99")
+            inv.sgst = Decimal("90.99")
+            inv.total_amount = Decimal("1181.98")
+    elif rule_code == "GRAND_TOTAL_WRONG":
+        if mode == "fail":
+            inv.total_amount = Decimal("1181.01")
+        elif mode == "boundary":
+            inv.total_amount = Decimal("1180.99")
+    elif rule_code == "ROUND_OFF_EXCESSIVE":
+        if mode == "fail":
+            inv.round_off = Decimal("0.51")
+            inv.total_amount = Decimal("1180.51")
+        elif mode == "boundary":
+            inv.round_off = Decimal("0.50")
+            inv.total_amount = Decimal("1180.50")
+    elif rule_code == "INVOICE_NUMBER_INVALID":
+        if mode == "fail":
+            inv.invoice_number = "INV-2026-TOO-LONG-17"
+        elif mode == "boundary":
+            inv.invoice_number = "INV/26-27/001234"  # exactly 16 chars
+    elif rule_code == "DATE_OUTSIDE_FY":
+        if mode == "fail":
+            inv.invoice_date = date(2026, 3, 31)
+        elif mode == "boundary":
+            inv.invoice_date = date(2026, 4, 1)
+    elif rule_code == "DATE_IN_FUTURE":
+        if mode == "fail":
+            inv.invoice_date = ctx.today + timedelta(days=1)
+        elif mode == "boundary":
+            inv.invoice_date = ctx.today
+    elif rule_code == "LOW_CONFIDENCE":
+        if mode == "fail":
+            inv.field_confidence = {"invoice_number": 0.79}
+        elif mode == "boundary":
+            inv.field_confidence = {"invoice_number": 0.80}
+    elif rule_code == "LINES_NOT_EXTRACTED":
+        if mode == "fail":
+            inv.lines = []
+            inv.field_confidence = {"lines": 0.0}
+    elif rule_code == "TOTAL_WORDS_MISMATCH":
+        if mode == "fail":
+            inv.raw_text = "Total Amount in Words: INR Five Thousand Only"
+
+    return inv, ctx
+
+
+_NON_DUPLICATE_RULES: tuple[str, ...] = (
+    "REQUIRED_FIELD_MISSING",
+    "SUPPLIER_GSTIN_FORMAT",
+    "SUPPLIER_GSTIN_CHECKSUM",
+    "SUPPLIER_GSTIN_STATE_UNKNOWN",
+    "BUYER_GSTIN_FORMAT",
+    "BUYER_GSTIN_CHECKSUM",
+    "BUYER_NOT_CLIENT",
+    "POS_INVALID",
+    "POS_STATE_MISMATCH",
+    "TAX_TYPE_MISMATCH",
+    "CGST_SGST_UNEQUAL",
+    "RATE_NOT_ALLOWED",
+    "LINE_AMOUNT_WRONG",
+    "LINE_TAX_WRONG",
+    "TAXABLE_TOTAL_WRONG",
+    "TAX_TOTAL_WRONG",
+    "GRAND_TOTAL_WRONG",
+    "ROUND_OFF_EXCESSIVE",
+    "INVOICE_NUMBER_INVALID",
+    "DATE_OUTSIDE_FY",
+    "DATE_IN_FUTURE",
+    "LOW_CONFIDENCE",
+    "LINES_NOT_EXTRACTED",
+    "TOTAL_WORDS_MISMATCH",
+)
+
+_DUPLICATE_RULES: tuple[str, ...] = (
+    "DUPLICATE_INVOICE",
+    "DUPLICATE_FILE",
+    "POSSIBLE_DUPLICATE",
+)
+
+
+@pytest.mark.parametrize("rule_code", _NON_DUPLICATE_RULES)
+def test_rule_pass_fail_and_boundary(rule_code: str) -> None:
+    """Every non-duplicate rule must pass on clean, fail on violation, and respect boundaries."""
+    pass_inv, pass_ctx = _build_rule_case(rule_code, mode="pass")
+    pass_codes = {r.rule_code for r in run_validation(pass_inv, pass_ctx)}
+    assert rule_code not in pass_codes
+
+    fail_inv, fail_ctx = _build_rule_case(rule_code, mode="fail")
+    fail_codes = {r.rule_code for r in run_validation(fail_inv, fail_ctx)}
+    assert rule_code in fail_codes
+
+    bnd_inv, bnd_ctx = _build_rule_case(rule_code, mode="boundary")
+    bnd_codes = {r.rule_code for r in run_validation(bnd_inv, bnd_ctx)}
+    assert rule_code not in bnd_codes
+
+
+@pytest.mark.parametrize("rule_code", _DUPLICATE_RULES)
+def test_duplicate_rules_registered_and_covered(rule_code: str, tmp_path: Path) -> None:
+    """Every duplicate rule must pass on unique invoices and fire on duplicate scenarios."""
+    from app.validation.duplicates import (
+        check_duplicate_file,
+        check_duplicate_invoice,
+        check_possible_duplicate,
+    )
+
+    db_path = tmp_path / f"{rule_code.lower()}.db"
+    engine = create_app_engine(f"sqlite:///{db_path}")
+    Base.metadata.create_all(engine)
+    SessionFactory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+    try:
+        with SessionFactory() as db:
+            client = Client(name="Dup Buyer", gstin=_CLIENT_GSTIN, state_code="24")
+            db.add(client)
+            db.flush()
+            fy = FinancialYear(
+                client_id=client.id,
+                label="2026-27",
+                start_date=date(2026, 4, 1),
+                end_date=date(2027, 3, 31),
+            )
+            db.add(fy)
+            db.flush()
+
+            doc1 = Document(
+                client_id=client.id,
+                financial_year_id=fy.id,
+                original_filename="d1.pdf",
+                stored_path=str(tmp_path / "d1.pdf"),
+                sha256="1" * 64,
+                mime_type="application/pdf",
+                size_bytes=100,
+                source=DocumentSource.UPLOAD,
+                status=DocumentStatus.EXTRACTED,
+                created_at=datetime(2026, 6, 1, 10, 0, tzinfo=UTC),
+            )
+            doc2 = Document(
+                client_id=client.id,
+                financial_year_id=fy.id,
+                original_filename="d2.pdf",
+                stored_path=str(tmp_path / "d2.pdf"),
+                sha256="1" * 64 if rule_code == "DUPLICATE_FILE" else "2" * 64,
+                mime_type="application/pdf",
+                size_bytes=100,
+                source=DocumentSource.UPLOAD,
+                status=DocumentStatus.EXTRACTED,
+                created_at=datetime(2026, 6, 1, 10, 5, tzinfo=UTC),
+            )
+            db.add_all([doc1, doc2])
+            db.flush()
+
+            inv1 = Invoice(
+                document_id=doc1.id,
+                client_id=client.id,
+                financial_year_id=fy.id,
+                supplier_name="Supp",
+                supplier_gstin=_INTRA_SUPPLIER_GSTIN,
+                supplier_state_code="24",
+                buyer_name=client.name,
+                buyer_gstin=client.gstin,
+                invoice_number="INV-001",
+                invoice_number_normalized="INV001",
+                invoice_date=date(2026, 6, 1),
+                place_of_supply_code="24",
+                taxable_value=Decimal("1000.00"),
+                cgst=Decimal("90.00"),
+                sgst=Decimal("90.00"),
+                igst=Decimal("0.00"),
+                cess=Decimal("0.00"),
+                round_off=Decimal("0.00"),
+                total_amount=Decimal("1180.00"),
+                extraction_method=ExtractionMethod.TEXT,
+                extractor=ExtractorProvider.RULE,
+                field_confidence={},
+            )
+            inv2_num = "INV-002" if rule_code == "POSSIBLE_DUPLICATE" else "INV/001"
+            inv2_norm = "INV002" if rule_code == "POSSIBLE_DUPLICATE" else "INV001"
+            inv2 = Invoice(
+                document_id=doc2.id,
+                client_id=client.id,
+                financial_year_id=fy.id,
+                supplier_name="Supp",
+                supplier_gstin=_INTRA_SUPPLIER_GSTIN,
+                supplier_state_code="24",
+                buyer_name=client.name,
+                buyer_gstin=client.gstin,
+                invoice_number=inv2_num,
+                invoice_number_normalized=inv2_norm,
+                invoice_date=date(2026, 6, 1),
+                place_of_supply_code="24",
+                taxable_value=Decimal("1000.00"),
+                cgst=Decimal("90.00"),
+                sgst=Decimal("90.00"),
+                igst=Decimal("0.00"),
+                cess=Decimal("0.00"),
+                round_off=Decimal("0.00"),
+                total_amount=Decimal("1180.00"),
+                extraction_method=ExtractionMethod.TEXT,
+                extractor=ExtractorProvider.RULE,
+                field_confidence={},
+            )
+            db.add_all([inv1, inv2])
+            db.flush()
+
+            checker = {
+                "DUPLICATE_INVOICE": check_duplicate_invoice,
+                "DUPLICATE_FILE": check_duplicate_file,
+                "POSSIBLE_DUPLICATE": check_possible_duplicate,
+            }[rule_code]
+            ctx = _make_context(db=db)
+            assert checker(inv1, ctx) == []
+            findings = checker(inv2, ctx)
+            assert any(f.rule_code == rule_code for f in findings)
+    finally:
+        engine.dispose()
+
+
+def test_every_registered_rule_is_covered_by_validation_tests() -> None:
+    """Meta-test: fail if any rule in RULE_REGISTRY lacks pass/fail/boundary test coverage."""
+    covered = set(_NON_DUPLICATE_RULES) | set(_DUPLICATE_RULES)
+    missing = sorted(set(RULE_REGISTRY.keys()) - covered)
+    assert not missing, f"Registered rules missing from validation test suite: {missing}"

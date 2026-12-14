@@ -88,10 +88,13 @@ def test_seed_database_is_idempotent_and_uses_valid_gstins(tmp_path: Path) -> No
 
     try:
         with SessionFactory() as session:
-            seed_database(session)
-            seed_database(session)
+            seed_database(session, demo_mode=False)
+            assert session.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) == 0
 
-            assert session.scalar(select(func.count(User.id))) == 3
+            seed_database(session, demo_mode=True)
+            seed_database(session, demo_mode=True)
+
+            assert session.scalar(select(func.count(User.id)).where(User.is_active.is_(True))) == 3
             assert session.scalar(select(func.count(Client.id))) == 3
             assert session.scalar(select(func.count(FinancialYear.id))) == 3
             assert session.scalar(select(func.count(ClientMember.user_id))) == 3

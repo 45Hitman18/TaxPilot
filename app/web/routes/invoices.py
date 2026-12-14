@@ -12,6 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.exports.review_export import (
+    build_review_docx,
+    build_review_pdf,
+    safe_review_filename,
+)
 from app.gst.state_codes import state_name_of
 from app.models import (
     AuditAction,
@@ -471,3 +476,67 @@ def retry_failed_document(
         worker.notify()
 
     return RedirectResponse(url=f"/clients/{document.client_id}/inbox", status_code=303)
+
+
+@router.get("/invoices/{invoice_id}/download-review")
+def download_invoice_review(
+    invoice_id: int,
+    fmt: str = Query(default="pdf"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Response:
+    """Download a structured PDF or Word (.docx) review sheet for an invoice."""
+    norm_fmt = fmt.strip().lower()
+    if norm_fmt not in {"pdf", "docx"}:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported review format '{fmt}': expected 'pdf' or 'docx'.",
+        )
+
+    invoice = get_scoped_invoice(db, user, invoice_id)
+    audit_admin_client_access(
+        db,
+        user,
+        invoice.client_id,
+        resource=f"invoice:{invoice.id}:review_{norm_fmt}",
+    )
+    val_results = list(
+        db.scalars(
+            select(ValidationResult)
+            .where(ValidationResult.invoice_id == invoice.id)
+            .order_by(ValidationResult.severity, ValidationResult.id)
+        ).all()
+    )
+
+    if norm_fmt == "pdf":
+        content = build_review_pdf(invoice, val_results)
+        media_type = "application/pdf"
+    else:
+        content = build_review_docx(invoice, val_results)
+        media_type = (
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
+
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            client_id=invoice.client_id,
+            entity_type="invoice",
+            entity_id=str(invoice.id),
+            action=AuditAction.EXPORT,
+            field="review_sheet",
+            old_value=None,
+            new_value=norm_fmt,
+        )
+    )
+    db.commit()
+
+    filename = safe_review_filename(invoice, norm_fmt)
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
+    )

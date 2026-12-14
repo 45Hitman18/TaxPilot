@@ -13,6 +13,8 @@
     </div>
   </div>
   <div class="header-actions">
+    <a href="/invoices/{{ invoice.id }}/download-review?fmt=pdf" class="btn btn-secondary btn-sm">{{ icon('download', 14) }} Review PDF</a>
+    <a href="/invoices/{{ invoice.id }}/download-review?fmt=docx" class="btn btn-secondary btn-sm">{{ icon('download', 14) }} Review Word</a>
     <a href="/invoices/{{ invoice.id }}/next" class="btn btn-secondary btn-sm">Next in Queue &rarr;</a>
     <a href="/clients/{{ current_client.id }}/inbox" class="btn btn-secondary btn-sm">&larr; Back to Inbox</a>
   </div>

@@ -245,7 +245,15 @@
   }
 
   if (fileInput) {
-    fileInput.addEventListener("change", function () {
+    ["change", "input"].forEach(function (evtName) {
+      fileInput.addEventListener(evtName, function () {
+        renderSelectedFiles(fileInput.files);
+      });
+    });
+    if (fileInput.files && fileInput.files.length > 0) {
+      renderSelectedFiles(fileInput.files);
+    }
+    window.addEventListener("pageshow", function () {
       renderSelectedFiles(fileInput.files);
     });
   }
@@ -273,14 +281,16 @@
   }
 
   if (uploadForm) {
-    uploadForm.addEventListener("htmx:afterRequest", function () {
+    uploadForm.addEventListener("htmx:afterRequest", function (evt) {
       const submitBtn = uploadForm.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.classList.remove("is-loading");
         submitBtn.disabled = false;
       }
-      if (fileInput) fileInput.value = "";
-      renderSelectedFiles(null);
+      if (evt.detail && evt.detail.successful) {
+        if (fileInput) fileInput.value = "";
+        renderSelectedFiles(null);
+      }
     });
   }
 

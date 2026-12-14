@@ -7,12 +7,12 @@
   <meta name="csrf-token" content="{{ request.state.csrf_token if request and request.state and request.state.csrf_token is defined else '' }}">
   <link rel="icon" href="data:,">
   <title>{% block title %}GST Invoice Inbox — TaxPilot{% endblock %}</title>
-  <link rel="stylesheet" href="/static/css/tokens.css">
-  <link rel="stylesheet" href="/static/css/base.css">
-  <link rel="stylesheet" href="/static/css/components.css">
-  <link rel="stylesheet" href="/static/css/pages.css">
-  <script src="/static/htmx.min.js" defer></script>
-  <script src="/static/js/app.js" defer></script>
+  <link rel="stylesheet" href="{{ static_url('css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/components.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/pages.css') }}">
+  <script src="{{ static_url('htmx.min.js') }}" defer></script>
+  <script src="{{ static_url('js/app.js') }}" defer></script>
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ request.state.csrf_token if request and request.state and request.state.csrf_token is defined else '' }}"}'>
   <a href="#main-content" class="skip-link">Skip to content</a>

@@ -194,10 +194,21 @@ def create_app() -> FastAPI:
             return f"{value.day} {value.strftime('%b %Y')}, {time_part}"
         return str(value)
 
+    def _static_url(rel_path: str) -> str:
+        """Build a /static URL with an mtime cache-buster so edits take effect immediately."""
+        clean = rel_path.lstrip("/")
+        target = STATIC_DIR / clean
+        try:
+            ver = str(int(target.stat().st_mtime))
+        except OSError:
+            ver = get_app_version()
+        return f"/static/{clean}?v={ver}"
+
     templates_env.env.filters["inr"] = _format_inr
     templates_env.env.filters["date_table"] = _format_date_table
     templates_env.env.filters["datetime_detail"] = _format_datetime_detail
     templates_env.env.globals["app_version"] = get_app_version()
+    templates_env.env.globals["static_url"] = _static_url
 
     application.state.templates = templates_env
     application.state.settings = settings

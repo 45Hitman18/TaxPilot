@@ -182,6 +182,9 @@ def test_inbox_empty_state_upload_mixed_files_and_invoice_detail(
     empty_resp = client.get("/clients/1/inbox")
     assert empty_resp.status_code == 200
     assert "No invoices uploaded for Navrang Textiles Pvt Ltd yet" in empty_resp.text
+    assert 'id="selected-files-preview"' in empty_resp.text
+    assert "/static/js/app.js?v=" in empty_resp.text
+    assert "/static/css/pages.css?v=" in empty_resp.text
 
     # Mixed multi-file upload: 1 valid text PDF + 1 .exe disguised as .pdf + 1 oversized > 1MB
     oversized_bytes = b"%PDF-1.4\n" + (b"X" * (1024 * 1024 + 32))

@@ -18,7 +18,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import func, select, text
 
-from app.config import get_settings, resolve_secret_key
+from app.config import get_app_version, get_settings, resolve_secret_key
 from app.db import SessionLocal
 from app.models import Client, Document, User, UserRole
 from app.services.audit import verify_audit_chain
@@ -343,6 +343,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m app.cli",
         description="TaxPilot GST Invoice Inbox administration CLI.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"TaxPilot {get_app_version()}",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

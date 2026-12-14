@@ -411,6 +411,41 @@ progress.progress-bar::-webkit-progress-value {
   overflow-wrap: anywhere;
 }
 
+.selected-files-preview {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  width: 100%;
+}
+
+.selected-files-summary {
+  font-size: var(--text-12);
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: var(--space-2);
+}
+
+.selected-files-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.selected-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 10px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  font-size: var(--text-12);
+}
+
 @media (max-width: 900px) {
   .split-detail,
   .dashboard-grid {

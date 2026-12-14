@@ -201,8 +201,55 @@
     });
   }
 
-  // Page-wide drag highlight for dropzone
+  // Page-wide drag/drop + selected file name preview for #upload-dropzone
   const dropzone = document.getElementById("upload-dropzone");
+  const fileInput = document.getElementById("file-input");
+  const selectedPreview = document.getElementById("selected-files-preview");
+  const uploadForm = document.getElementById("upload-form");
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function renderSelectedFiles(fileList) {
+    if (!selectedPreview) return;
+    selectedPreview.innerHTML = "";
+    if (!fileList || fileList.length === 0) {
+      selectedPreview.hidden = true;
+      return;
+    }
+    const header = document.createElement("div");
+    header.className = "selected-files-summary";
+    header.textContent = "Selected (" + fileList.length + " file" + (fileList.length === 1 ? "" : "s") + "):";
+    selectedPreview.appendChild(header);
+
+    const list = document.createElement("ul");
+    list.className = "selected-files-list";
+    Array.from(fileList).forEach(function (f) {
+      const li = document.createElement("li");
+      li.className = "selected-file-chip";
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "mono";
+      nameSpan.textContent = f.name;
+      const sizeSpan = document.createElement("span");
+      sizeSpan.className = "subtitle mono";
+      sizeSpan.textContent = formatBytes(f.size);
+      li.appendChild(nameSpan);
+      li.appendChild(sizeSpan);
+      list.appendChild(li);
+    });
+    selectedPreview.appendChild(list);
+    selectedPreview.hidden = false;
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener("change", function () {
+      renderSelectedFiles(fileInput.files);
+    });
+  }
+
   if (dropzone) {
     document.addEventListener("dragover", function (evt) {
       evt.preventDefault();
@@ -210,6 +257,30 @@
     });
     document.addEventListener("dragleave", function (evt) {
       if (evt.relatedTarget === null) dropzone.classList.remove("dragover");
+    });
+    document.addEventListener("drop", function (evt) {
+      evt.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (fileInput && evt.dataTransfer && evt.dataTransfer.files && evt.dataTransfer.files.length > 0) {
+        const dt = new DataTransfer();
+        Array.from(evt.dataTransfer.files).forEach(function (f) {
+          dt.items.add(f);
+        });
+        fileInput.files = dt.files;
+        renderSelectedFiles(fileInput.files);
+      }
+    });
+  }
+
+  if (uploadForm) {
+    uploadForm.addEventListener("htmx:afterRequest", function () {
+      const submitBtn = uploadForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.classList.remove("is-loading");
+        submitBtn.disabled = false;
+      }
+      if (fileInput) fileInput.value = "";
+      renderSelectedFiles(null);
     });
   }
 

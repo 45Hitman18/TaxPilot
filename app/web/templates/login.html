@@ -12,64 +12,123 @@
   <link rel="stylesheet" href="{{ static_url('css/pages.css') }}">
   <script src="{{ static_url('js/app.js') }}" defer></script>
 </head>
-<body>
+<body class="login-body">
   <main class="login-shell">
-    <section class="card login-card">
-      <h1>{{ icon('inbox', 22) }} GST Invoice Inbox</h1>
-      {% if demo_mode %}
-      <div class="alert alert-info" role="status">
-        Demo data loaded. Demo logins are listed in the README.
-      </div>
-      {% endif %}
-      {% if error %}
-      <div class="alert alert-error" role="alert">{{ error }}</div>
-      {% endif %}
-      <form method="post" action="/login" class="field-group">
-        <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
-        <input type="hidden" name="next" value="{{ next_url or '/' }}">
-        <div class="field-group">
-          <label for="login-email">Email</label>
-          <input id="login-email" type="email" name="email" autocomplete="username" required>
+    <div class="login-frame">
+      <aside class="login-brief" aria-label="Product overview">
+        <div class="login-brief-top">
+          <div class="login-brand">
+            <svg class="brand-mark" viewBox="0 0 26 26" aria-hidden="true">
+              <rect width="26" height="26" rx="4" fill="#111111"/>
+              <text x="13" y="18" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600">G</text>
+            </svg>
+            <div>
+              <div class="login-brand-name">GST Invoice Inbox</div>
+              <div class="login-brand-sub mono">TAXPILOT · CA PURCHASE WORKFLOW</div>
+            </div>
+          </div>
+
+          <h1 class="login-headline">Purchase invoices, verified before Tally.</h1>
+          <p class="login-lead">
+            Ingest text PDFs, scanned bills, and photos. Validate GSTIN checksums, tax splits, and duplicates before posting.
+          </p>
+
+          <div class="login-ledger-card" aria-hidden="true">
+            <div class="login-ledger-head">
+              <span class="mono">INV/26-27/0187</span>
+              <span class="badge badge-extracted">Ready to approve</span>
+            </div>
+            <div class="login-ledger-rows">
+              <div class="login-ledger-row">
+                <span class="login-ledger-key">Supplier GSTIN</span>
+                <span class="mono">24AABCT1234F1ZW</span>
+              </div>
+              <div class="login-ledger-row">
+                <span class="login-ledger-key">Tax Split</span>
+                <span class="mono">CGST + SGST (18%)</span>
+              </div>
+              <div class="login-ledger-row login-ledger-total">
+                <span class="login-ledger-key">Grand Total</span>
+                <span class="mono login-highlight">₹2,66,940.00</span>
+              </div>
+            </div>
+          </div>
+
+          <ol class="login-steps" aria-label="Workflow stages">
+            <li><span class="mono">01</span><span>PDF &amp; Tesseract OCR</span></li>
+            <li><span class="mono">02</span><span>27 GST &amp; Duplicate Rules</span></li>
+            <li><span class="mono">03</span><span>Side-by-Side Review</span></li>
+            <li><span class="mono">04</span><span>CSV, Tally XML &amp; Register</span></li>
+          </ol>
         </div>
-        <div class="field-group">
-          <label for="login-password">Password</label>
-          <div class="inline-edit-form">
-            <input id="login-password" type="password" name="password" autocomplete="current-password" required>
-            <button type="button" id="toggle-pw-btn" class="btn btn-secondary btn-sm" aria-label="Show password">
-              {{ icon('eye', 15) }}
-            </button>
+
+        <div class="login-brief-foot mono">
+          <span>TaxPilot v{{ app_version }}</span>
+          <span>Offline-first · Client-isolated</span>
+        </div>
+      </aside>
+
+      <section class="login-card" aria-label="Sign in form">
+        <div class="login-card-head">
+          <h2>Sign in</h2>
+          <p class="subtitle">Enter your staff or administrator credentials to open your client inbox.</p>
+        </div>
+
+        {% if demo_mode %}
+        <div class="alert alert-info" role="status">
+          Demo data loaded. Sign in below or use a one-click demo account.
+        </div>
+        {% endif %}
+        {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="/login" class="login-form">
+          <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+          <input type="hidden" name="next" value="{{ next_url or '/' }}">
+          <div class="field-group">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" name="email" autocomplete="username" placeholder="name@firm.local" required>
+          </div>
+          <div class="field-group">
+            <label for="login-password">Password</label>
+            <div class="inline-edit-form">
+              <input id="login-password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <button type="button" id="toggle-pw-btn" class="btn btn-secondary btn-sm" aria-label="Show password">
+                {{ icon('eye', 15) }}
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn login-submit-btn">Sign in</button>
+        </form>
+
+        {% if demo_mode %}
+        <div class="demo-login-box">
+          <span class="label-caps">Quick Demo Sign-In</span>
+          <div class="demo-login-grid">
+            <form method="post" action="/login/demo">
+              <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+              <input type="hidden" name="next" value="{{ next_url or '/' }}">
+              <input type="hidden" name="account" value="admin">
+              <button type="submit" class="btn btn-secondary btn-sm">Admin (All 3 Clients)</button>
+            </form>
+            <form method="post" action="/login/demo">
+              <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+              <input type="hidden" name="next" value="{{ next_url or '/' }}">
+              <input type="hidden" name="account" value="staff_west">
+              <button type="submit" class="btn btn-secondary btn-sm">Staff West (GJ &amp; MH)</button>
+            </form>
+            <form method="post" action="/login/demo">
+              <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
+              <input type="hidden" name="next" value="{{ next_url or '/' }}">
+              <input type="hidden" name="account" value="staff_south">
+              <button type="submit" class="btn btn-secondary btn-sm">Staff South (KA)</button>
+            </form>
           </div>
         </div>
-        <div class="upload-actions">
-          <button type="submit" class="btn">Sign in</button>
-        </div>
-      </form>
-      {% if demo_mode %}
-      <div class="demo-login-box">
-        <span class="label-caps">Quick Demo Sign-In</span>
-        <div class="demo-login-grid">
-          <form method="post" action="/login/demo">
-            <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
-            <input type="hidden" name="next" value="{{ next_url or '/' }}">
-            <input type="hidden" name="account" value="admin">
-            <button type="submit" class="btn btn-secondary btn-sm">Admin (All 3 Clients)</button>
-          </form>
-          <form method="post" action="/login/demo">
-            <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
-            <input type="hidden" name="next" value="{{ next_url or '/' }}">
-            <input type="hidden" name="account" value="staff_west">
-            <button type="submit" class="btn btn-secondary btn-sm">Staff West (GJ &amp; MH)</button>
-          </form>
-          <form method="post" action="/login/demo">
-            <input type="hidden" name="csrf_token" value="{{ login_csrf_token }}">
-            <input type="hidden" name="next" value="{{ next_url or '/' }}">
-            <input type="hidden" name="account" value="staff_south">
-            <button type="submit" class="btn btn-secondary btn-sm">Staff South (KA)</button>
-          </form>
-        </div>
-      </div>
-      {% endif %}
-    </section>
+        {% endif %}
+      </section>
+    </div>
   </main>
 </body>
 </html>

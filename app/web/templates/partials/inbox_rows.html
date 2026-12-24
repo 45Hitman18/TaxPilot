@@ -1,7 +1,7 @@
 {% from "macros/ui.html" import icon, status_badge %}
 <div id="inbox-table-wrapper"
      {% if any_processing %}
-     hx-get="/clients/{{ current_client.id }}/inbox/rows"
+     hx-get="/clients/{{ current_client.id }}/inbox/rows?page={{ page }}&status={{ status_filter|urlencode }}&q={{ search_query|urlencode }}"
      hx-trigger="every 3s"
      hx-swap="outerHTML"
      {% endif %}>
@@ -60,6 +60,27 @@
       </tbody>
     </table>
   </div>
+  {% if total_pages > 1 %}
+  <nav class="pagination-bar" aria-label="Documents pagination">
+    <span class="subtitle">
+      Page {{ page }} of {{ total_pages }} ({{ total_filtered }} invoice{{ 's' if total_filtered != 1 else '' }})
+    </span>
+    <div class="pagination-controls">
+      {% if page > 1 %}
+      <a class="btn btn-secondary btn-sm"
+         href="/clients/{{ current_client.id }}/inbox?page={{ page - 1 }}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
+        &larr; Previous
+      </a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a class="btn btn-secondary btn-sm"
+         href="/clients/{{ current_client.id }}/inbox?page={{ page + 1 }}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
+        Next &rarr;
+      </a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
   {% else %}
   <div class="empty-state">
     <h3>No invoices uploaded for {{ current_client.name }} yet</h3>

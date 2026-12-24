@@ -339,3 +339,39 @@ def test_client_isolation_blocks_staff_access_to_other_client(
         assert client.get(f"/invoices/{ka_inv_id}/preview").status_code == 404
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_inbox_paginates_ten_items_per_page(
+    web_client: tuple[TestClient, sessionmaker[Session], Settings],
+) -> None:
+    """Inbox shows 10 documents on page 1 and paginates remaining documents to page 2."""
+    client, SessionFactory, _ = web_client
+    with SessionFactory() as db:
+        for idx in range(1, 13):
+            db.add(
+                Document(
+                    client_id=1,
+                    original_filename=f"paged_doc_{idx:02d}.pdf",
+                    stored_path=f"1/paged_{idx:02d}.pdf",
+                    sha256=f"{idx:064x}",
+                    mime_type="application/pdf",
+                    size_bytes=512,
+                    page_count=1,
+                    source=DocumentSource.UPLOAD,
+                    status=DocumentStatus.EXTRACTED,
+                    uploaded_by=1,
+                )
+            )
+        db.commit()
+
+    page1 = client.get("/clients/1/inbox")
+    assert page1.status_code == 200
+    assert "Page 1 of 2 (12 invoices)" in page1.text
+    assert "/clients/1/inbox?page=2" in page1.text
+    assert page1.text.count('<td class="cell-filename"') == 10
+
+    page2 = client.get("/clients/1/inbox?page=2")
+    assert page2.status_code == 200
+    assert "Page 2 of 2 (12 invoices)" in page2.text
+    assert "/clients/1/inbox?page=1" in page2.text
+    assert page2.text.count('<td class="cell-filename"') == 2

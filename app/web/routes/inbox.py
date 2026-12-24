@@ -20,6 +20,7 @@ from app.web.auth import (
 router = APIRouter()
 
 _PROCESSING_STATUSES = {DocumentStatus.UPLOADED, DocumentStatus.PROCESSING}
+INBOX_PAGE_SIZE = 10
 
 
 def _build_inbox_context(
@@ -30,6 +31,8 @@ def _build_inbox_context(
     upload_results: list[UploadFileResult] | None = None,
     status_filter: str | None = None,
     search_query: str | None = None,
+    page: int = 1,
+    page_size: int = INBOX_PAGE_SIZE,
     settings: Settings | None = None,
 ) -> dict[str, object]:
     """Build template context for a client's inbox page and partial table."""
@@ -72,6 +75,12 @@ def _build_inbox_context(
             )
         ]
 
+    total_filtered = len(filtered_docs)
+    total_pages = max(1, (total_filtered + page_size - 1) // page_size)
+    current_page = max(1, min(page, total_pages))
+    start_idx = (current_page - 1) * page_size
+    paged_docs = filtered_docs[start_idx : start_idx + page_size]
+
     exports = list_client_exports(db, user, client.id)
     export_preview = preview_csv_export(db, user, client.id)
     watch_path = client_watch_path(app_settings.WATCH_DIR, client).as_posix()
@@ -79,7 +88,7 @@ def _build_inbox_context(
         "user": user,
         "clients": clients,
         "current_client": client,
-        "documents": filtered_docs,
+        "documents": paged_docs,
         "exports": exports,
         "preview": export_preview,
         "watch_folder_path": watch_path,
@@ -87,6 +96,10 @@ def _build_inbox_context(
         "status_counts": status_counts,
         "status_filter": clean_status,
         "search_query": (search_query or "").strip(),
+        "page": current_page,
+        "total_pages": total_pages,
+        "total_filtered": total_filtered,
+        "page_size": page_size,
         "any_processing": any_processing,
         "active_nav": "inbox",
         "upload_results": upload_results or [],
@@ -99,6 +112,7 @@ def client_inbox(
     client_id: int,
     status: str | None = Query(default=None),
     q: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> HTMLResponse:
@@ -110,6 +124,7 @@ def client_inbox(
         client_id,
         status_filter=status,
         search_query=q,
+        page=page,
     )
     return templates.TemplateResponse(request=request, name="inbox.html", context=context)
 
@@ -118,12 +133,22 @@ def client_inbox(
 def client_inbox_rows(
     request: Request,
     client_id: int,
+    status: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> HTMLResponse:
     """Render the HTMX-polled document table fragment for a client's inbox."""
     templates = request.app.state.templates
-    context = _build_inbox_context(db, user, client_id)
+    context = _build_inbox_context(
+        db,
+        user,
+        client_id,
+        status_filter=status,
+        search_query=q,
+        page=page,
+    )
     return templates.TemplateResponse(
         request=request,
         name="partials/inbox_rows.html",

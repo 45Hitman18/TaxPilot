@@ -963,14 +963,39 @@ tfoot th {
     padding: 4px 10px;
     font-size: 12px;
   }
-  input,
+  input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
     font-size: 15px;
   }
-  input,
+  input:not([type="checkbox"]):not([type="radio"]),
   select {
     min-height: 36px;
+  }
+  .topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .user-menu {
+    flex-wrap: nowrap;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .user-menu > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .user-menu .inline-action-form {
+    width: auto;
+    flex-shrink: 0;
+  }
+  .user-menu .inline-action-form .btn {
+    width: auto;
+    min-height: 28px;
+    padding: 2px 8px;
+    font-size: 12px;
   }
   .stat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -685,6 +685,84 @@ progress.progress-bar::-webkit-progress-value {
   }
 }
 
+@media (max-width: 768px) {
+  .user-admin-wrap {
+    overflow-x: visible;
+    border-top: none;
+    border-bottom: none;
+  }
+  .user-admin-table,
+  .user-admin-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .user-admin-table thead {
+    display: none;
+  }
+  .user-admin-table tbody tr {
+    height: auto;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-control);
+    padding: 12px;
+    margin-bottom: 10px;
+    background: var(--paper-2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .user-admin-table tbody tr:hover {
+    background: var(--paper-2);
+  }
+  .user-admin-table tbody td {
+    display: block;
+    border-bottom: none;
+    padding: 0;
+    white-space: normal;
+  }
+  .user-admin-table tbody td:nth-child(1) {
+    flex: 1 1 60%;
+    min-width: 0;
+  }
+  .user-admin-table tbody td:nth-child(2) {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .user-admin-table tbody td:nth-child(3),
+  .user-admin-table tbody td:nth-child(4) {
+    flex: 1 1 100%;
+    width: 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+  }
+  .user-access-form,
+  .user-actions-stack {
+    min-width: 0;
+    width: 100%;
+  }
+  .user-access-top {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .user-access-top select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .user-reset-form {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .user-reset-form input {
+    min-width: 0;
+    flex: 1 1 auto;
+    width: auto;
+  }
+  .user-reset-form .btn {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}
+
 @media (max-width: 640px) {
   .inline-action-form {
     width: 100%;

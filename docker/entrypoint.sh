@@ -33,5 +33,6 @@ with SessionLocal() as db:
     fi
 fi
 
-echo "[entrypoint] Starting TaxPilot on 0.0.0.0:8000..."
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+APP_PORT="${PORT:-8000}"
+echo "[entrypoint] Starting TaxPilot on 0.0.0.0:${APP_PORT}..."
+exec uvicorn app.main:app --host 0.0.0.0 --port "${APP_PORT}"

@@ -5,7 +5,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ request.state.csrf_token if request and request.state and request.state.csrf_token is defined else '' }}">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="manifest" href="{{ static_url('manifest.webmanifest') }}">
+  <meta name="theme-color" content="#111111">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TaxPilot">
   <title>{% block title %}GST Invoice Inbox — TaxPilot{% endblock %}</title>
   <link rel="stylesheet" href="{{ static_url('css/tokens.css') }}">
   <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
@@ -128,6 +134,7 @@
 
       <div class="sidebar-footer">
         <span class="sidebar-footer-text">TaxPilot v{{ app_version }}</span>
+        <button type="button" id="pwa-install-btn" class="btn btn-secondary btn-sm" hidden>Install App</button>
         <a href="/health/ui" class="sidebar-link {% if active_nav == 'health' %}active{% endif %}" title="System health">
           {{ icon('health', 14) }}
           <span class="sidebar-label">Health</span>

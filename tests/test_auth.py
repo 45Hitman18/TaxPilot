@@ -233,6 +233,7 @@ def test_all_protected_routes_require_authentication(auth_env: dict[str, object]
     public_paths = {
         "/login",
         "/health",
+        "/sw.js",
         "/openapi.json",
         "/docs",
         "/docs/oauth2-redirect",

@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: taxpilot-gst-inbox
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    disk:
+      name: taxpilot-data
+      mountPath: /app/data
+      sizeGB: 5
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////app/data/gst_inbox.db
+      - key: STORAGE_DIR
+        value: /app/data/uploads
+      - key: WATCH_DIR
+        value: /app/data/watch
+      - key: DEMO_MODE
+        value: "true"
+      - key: LLM_PROVIDER
+        value: rule
+      - key: WATCH_ENABLED
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true

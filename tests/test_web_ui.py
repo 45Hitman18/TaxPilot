@@ -375,3 +375,26 @@ def test_inbox_paginates_ten_items_per_page(
     assert "Page 2 of 2 (12 invoices)" in page2.text
     assert "/clients/1/inbox?page=1" in page2.text
     assert page2.text.count('<td class="cell-filename"') == 2
+
+
+def test_pwa_manifest_service_worker_and_icons_served(
+    web_client: tuple[TestClient, sessionmaker[Session], Settings],
+) -> None:
+    """PWA manifest, root service worker, and app icons are served with 200 OK."""
+    client, _, _ = web_client
+    manifest = client.get("/static/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert "TaxPilot" in manifest.text
+
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200
+    assert sw.headers.get("service-worker-allowed") == "/"
+
+    for icon_path in (
+        "/static/icons/icon-192.png",
+        "/static/icons/icon-512.png",
+        "/static/icons/apple-touch-icon.png",
+    ):
+        resp = client.get(icon_path)
+        assert resp.status_code == 200
+        assert resp.content.startswith(b"\x89PNG")

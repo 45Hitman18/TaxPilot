@@ -11,7 +11,7 @@ from typing import Any
 
 import pytesseract
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
@@ -369,6 +369,15 @@ def create_app() -> FastAPI:
                 status_code=exc.status_code,
             )
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+    @application.get("/sw.js")
+    def service_worker() -> FileResponse:
+        """Serve the PWA service worker at root scope."""
+        return FileResponse(
+            STATIC_DIR / "sw.js",
+            media_type="application/javascript",
+            headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
+        )
 
     @application.get("/health")
     def health_check(request: Request) -> dict[str, Any]:

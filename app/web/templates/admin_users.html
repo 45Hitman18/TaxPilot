@@ -28,7 +28,7 @@
 {% set staff_users = managed_users|selectattr('role.value', 'equalto', 'staff')|list %}
 
 <section class="card">
-  <div class="stat-grid">
+  <div class="stat-grid stat-grid-4">
     <div class="stat-card">
       <div class="stat-card-value">{{ managed_users|length }}</div>
       <div class="stat-card-label">Total Accounts</div>

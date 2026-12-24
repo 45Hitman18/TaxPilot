@@ -57,8 +57,10 @@ def _cmd_seed(_args: argparse.Namespace) -> int:
 
 def _cmd_import_samples(args: argparse.Namespace) -> int:
     """Generate (if missing) and import synthetic sample invoices idempotently."""
+    import asyncio
+
     from app.samples.pipeline import generate_sample_corpus
-    from scripts.import_samples import run_sample_import
+    from scripts.import_samples import enqueue_manifest_samples, run_sample_import
 
     manifest_path = Path(args.manifest)
     if not manifest_path.exists():
@@ -76,10 +78,23 @@ def _cmd_import_samples(args: argparse.Namespace) -> int:
                 return 0
 
     settings = get_settings()
+    if args.enqueue_only:
+        accepted, rejected = asyncio.run(
+            enqueue_manifest_samples(
+                manifest_path,
+                session_factory=SessionLocal,
+                settings=settings,
+                limit=args.limit,
+            )
+        )
+        print(f"Sample enqueue complete: accepted={accepted} rejected={rejected}")
+        return 0
+
     counts = run_sample_import(
         manifest_path=manifest_path,
         session_factory=SessionLocal,
         settings=settings,
+        limit=args.limit,
     )
     total = sum(counts.values())
     print(f"Sample import complete: total_docs={total} counts={counts}")
@@ -369,6 +384,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--force",
         action="store_true",
         help="Import even if documents already exist in the database.",
+    )
+    p_imp.add_argument(
+        "--enqueue-only",
+        action="store_true",
+        help="Enqueue samples into DB without running the synchronous worker.",
+    )
+    p_imp.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Maximum number of sample invoices to import.",
     )
     p_imp.set_defaults(func=_cmd_import_samples)
 

@@ -25,8 +25,14 @@ with SessionLocal() as db:
     if [ "$DB_EMPTY" = "yes" ]; then
         echo "[entrypoint] Empty database in DEMO_MODE: seeding demo users and clients..."
         python -m app.cli seed
-        echo "[entrypoint] Importing 150 synthetic sample invoices (this may take ~1-2 minutes)..."
-        python -m app.cli import-samples
+        if [ -n "${RENDER:-}" ]; then
+            export WORKER_THREADS="${WORKER_THREADS:-1}"
+            echo "[entrypoint] Render free-tier detected: enqueueing demo sample invoices for background processing (WORKER_THREADS=${WORKER_THREADS})..."
+            python -m app.cli import-samples --enqueue-only --limit "${DEMO_SAMPLE_LIMIT:-60}"
+        else
+            echo "[entrypoint] Importing 150 synthetic sample invoices (this may take ~1-2 minutes)..."
+            python -m app.cli import-samples
+        fi
         echo "[entrypoint] Demo initialization complete."
     else
         echo "[entrypoint] Database already initialized; skipping demo seed/import."

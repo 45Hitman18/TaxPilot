@@ -1,5 +1,6 @@
 """Persistent multi-threaded background worker for processing uploaded documents."""
 
+import gc
 import logging
 import threading
 import time
@@ -242,6 +243,7 @@ class DocumentWorker:
             logger.exception("Unhandled error inside DocumentWorker for document_id=%d", doc_id)
             return True
         finally:
+            gc.collect()
             with self._idle_condition:
                 self._active_count -= 1
                 if self._active_count <= 0:

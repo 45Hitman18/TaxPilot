@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import gc
 import json
 import sys
 from collections import Counter
@@ -84,9 +85,29 @@ async def enqueue_manifest_samples(
 
             payload = file_path.read_bytes()
             upload = UploadFile(filename=file_path.name, file=BytesIO(payload))
-            grouped_uploads.setdefault(client.id, []).append(upload)
+            batch = grouped_uploads.setdefault(client.id, [])
+            batch.append(upload)
+            if len(batch) >= 15:
+                results = await ingest_uploads_per_file(
+                    db,
+                    client_id=client.id,
+                    user_id=uploader_id,
+                    files=batch,
+                    settings=app_settings,
+                    source=DocumentSource.UPLOAD,
+                )
+                for item in results:
+                    if item.accepted:
+                        accepted += 1
+                    else:
+                        rejected += 1
+                        print(f"[REJECTED] client_id={client.id} {item.filename}: {item.message}")
+                grouped_uploads[client.id] = []
+                gc.collect()
 
         for client_id, uploads in grouped_uploads.items():
+            if not uploads:
+                continue
             results = await ingest_uploads_per_file(
                 db,
                 client_id=client_id,
@@ -101,6 +122,8 @@ async def enqueue_manifest_samples(
                 else:
                     rejected += 1
                     print(f"[REJECTED] client_id={client_id} {item.filename}: {item.message}")
+        grouped_uploads.clear()
+        gc.collect()
 
     return accepted, rejected
 

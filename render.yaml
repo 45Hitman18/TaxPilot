@@ -2,12 +2,9 @@ services:
   - type: web
     name: taxpilot-gst-inbox
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    disk:
-      name: taxpilot-data
-      mountPath: /app/data
-      sizeGB: 5
     envVars:
       - key: DATABASE_URL
         value: sqlite:////app/data/gst_inbox.db

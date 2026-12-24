@@ -96,17 +96,17 @@
       <tbody>
         {% for row in entries %}
         <tr>
-          <td class="mono">{{ row.created_at|datetime_detail }}</td>
-          <td>{{ row.user.email if row.user else "system" }}</td>
-          {% if is_admin_view %}<td>{{ row.client.name if row.client else "—" }}</td>{% endif %}
-          <td class="mono">
+          <td class="mono cell-nowrap">{{ row.created_at|datetime_detail }}</td>
+          <td class="cell-nowrap">{{ row.user.email if row.user else "system" }}</td>
+          {% if is_admin_view %}<td class="cell-nowrap">{{ row.client.name if row.client else "—" }}</td>{% endif %}
+          <td class="mono cell-nowrap">
             {{ row.entity_type }} #{{ row.entity_id }}
             {% if row.id in invoice_links %}
             {% set inv_id, inv_label = invoice_links[row.id] %}
             <div><a href="/invoices/{{ inv_id }}">{{ inv_label }}</a></div>
             {% endif %}
           </td>
-          <td>{{ row.action.value }}</td>
+          <td class="cell-nowrap">{{ row.action.value }}</td>
           <td class="mono">{{ row.field or "—" }}</td>
           <td class="mono">
             <span>{{ row.old_value if row.old_value is not none else "—" }}</span>

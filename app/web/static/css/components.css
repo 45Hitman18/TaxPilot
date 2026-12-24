@@ -273,6 +273,7 @@
 
 /* Cards */
 .card {
+  min-width: 0;
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: var(--radius-card);
@@ -453,6 +454,10 @@ label,
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: var(--space-4);
   align-items: end;
+}
+
+.form-grid > * {
+  min-width: 0;
 }
 
 .field-group {
@@ -695,7 +700,8 @@ tfoot th {
   max-width: 240px;
 }
 
-.cell-date {
+.cell-date,
+.cell-nowrap {
   white-space: nowrap;
 }
 

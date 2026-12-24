@@ -82,12 +82,12 @@
       <tbody>
         {% for exp in exports %}
         <tr>
-          <td class="mono">{{ exp.created_at|datetime_detail }}</td>
-          <td>{{ exp.kind.value }}</td>
-          <td>{{ exp.period_label or "—" }}</td>
+          <td class="mono cell-nowrap">{{ exp.created_at|datetime_detail }}</td>
+          <td class="cell-nowrap">{{ exp.kind.value }}</td>
+          <td class="cell-nowrap">{{ exp.period_label or "—" }}</td>
           <td class="num">{{ exp.invoice_count }}</td>
           <td class="num">{{ exp.total_amount|inr }}</td>
-          <td class="mono">{{ exp.file_name }}</td>
+          <td class="mono cell-nowrap">{{ exp.file_name }}</td>
           <td><a href="/exports/{{ exp.id }}/download" class="btn btn-secondary btn-sm">Download</a></td>
         </tr>
         {% endfor %}

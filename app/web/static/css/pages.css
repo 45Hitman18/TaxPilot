@@ -407,6 +407,7 @@
 }
 
 .dashboard-grid > .card {
+  min-width: 0;
   margin-bottom: 0;
   display: flex;
   flex-direction: column;
@@ -713,6 +714,24 @@ progress.progress-bar::-webkit-progress-value {
   }
   .workflow-strip {
     grid-template-columns: 1fr;
+  }
+  .dashboard-grid {
+    gap: var(--space-4);
+  }
+  .dashboard-grid-gap {
+    margin-bottom: var(--space-4);
+  }
+  .sticky-review-bar {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3) 0 0 0;
+  }
+  .sticky-review-bar > .btn,
+  .sticky-review-bar .header-actions,
+  .sticky-review-bar .header-actions form,
+  .sticky-review-bar .header-actions .btn {
+    width: 100%;
   }
   .login-shell {
     padding: var(--space-3);

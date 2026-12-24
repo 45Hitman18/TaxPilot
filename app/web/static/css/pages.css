@@ -695,7 +695,7 @@ progress.progress-bar::-webkit-progress-value {
     width: 100%;
   }
   .dropzone {
-    padding: var(--space-5) var(--space-4);
+    padding: 16px 12px;
   }
   .upload-actions {
     flex-direction: column;
@@ -703,7 +703,7 @@ progress.progress-bar::-webkit-progress-value {
   }
   .upload-actions .btn {
     width: 100%;
-    min-height: 42px;
+    min-height: 36px;
   }
   .preview-frame {
     max-height: 55vh;

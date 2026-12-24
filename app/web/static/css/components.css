@@ -930,65 +930,94 @@ tfoot th {
 
 @media (max-width: 640px) {
   .container {
-    padding: var(--space-3);
+    padding: 10px;
   }
   .card {
-    padding: var(--space-4);
-    margin-bottom: var(--space-4);
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .section-header {
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 8px;
   }
   .page-header {
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
+    gap: 10px;
+    margin-bottom: 12px;
   }
   .page-header h1 {
-    font-size: 22px;
+    font-size: 19px;
   }
   .header-actions {
     width: 100%;
-  }
-  .header-actions .btn {
-    flex: 1 1 auto;
+    gap: 6px;
   }
   .btn {
-    min-height: 40px;
-    padding: 0 var(--space-3);
+    min-height: 36px;
+    height: auto;
+    padding: 6px 12px;
+    font-size: 13px;
   }
   .btn-sm {
-    min-height: 36px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12px;
   }
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: 15px;
   }
   input,
   select {
-    min-height: 40px;
+    min-height: 36px;
   }
   .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
   .stat-card {
-    padding: var(--space-3);
+    padding: 8px 10px;
   }
   .stat-card-value {
-    font-size: 22px;
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+  .stat-card-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+  .table-wrap table {
+    font-size: 12px;
+  }
+  .table-wrap thead th,
+  .table-wrap tbody td,
+  .table-wrap tfoot th {
+    padding: 7px 9px;
+    white-space: nowrap;
+  }
+  .table-wrap tbody tr {
+    height: 38px;
+  }
+  .table-wrap .cell-supplier {
+    white-space: normal;
+    min-width: 140px;
   }
   .form-grid {
     grid-template-columns: 1fr;
-    gap: var(--space-3);
+    gap: 10px;
   }
   .modal-backdrop {
-    padding: var(--space-3);
+    padding: 10px;
   }
   .modal-dialog {
-    padding: var(--space-4);
+    padding: 14px;
   }
   .toast-region {
-    left: var(--space-3);
-    right: var(--space-3);
-    bottom: var(--space-3);
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
     max-width: none;
   }
 }

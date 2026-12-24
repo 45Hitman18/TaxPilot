@@ -141,6 +141,11 @@
   align-items: center;
 }
 
+.inline-edit-form input {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .inline-action-form {
   display: flex;
   flex-wrap: wrap;
@@ -665,17 +670,6 @@ progress.progress-bar::-webkit-progress-value {
   font-size: var(--text-13);
 }
 
-@media (max-width: 640px) {
-  .inline-action-form {
-    width: 100%;
-  }
-  .inline-action-form select,
-  .inline-action-form input[type="search"],
-  .inline-action-form input[type="text"] {
-    width: 100%;
-  }
-}
-
 @media (max-width: 900px) {
   .split-detail,
   .dashboard-grid {
@@ -686,6 +680,64 @@ progress.progress-bar::-webkit-progress-value {
   }
   .preview-pane {
     position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .inline-action-form {
+    width: 100%;
+  }
+  .inline-action-form select,
+  .inline-action-form input[type="search"],
+  .inline-action-form input[type="text"],
+  .inline-action-form .btn {
+    width: 100%;
+  }
+  .dropzone {
+    padding: var(--space-5) var(--space-4);
+  }
+  .upload-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .upload-actions .btn {
+    width: 100%;
+    min-height: 42px;
+  }
+  .preview-frame {
+    max-height: 55vh;
+  }
+  .preview-toolbar .btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+  }
+  .workflow-strip {
+    grid-template-columns: 1fr;
+  }
+  .login-shell {
+    padding: var(--space-3);
+    align-items: flex-start;
+  }
+  .login-card,
+  .login-brief {
+    padding: var(--space-5) var(--space-4);
+  }
+  .login-headline {
+    font-size: 22px;
+  }
+  .demo-login-grid form {
+    flex: 1 1 100%;
+  }
+  .demo-login-grid .btn {
+    width: 100%;
+    min-height: 40px;
+  }
+  .user-reset-form {
+    flex-wrap: wrap;
+  }
+  .user-reset-form input,
+  .user-reset-form .btn {
+    width: 100%;
   }
 }
 

@@ -1,22 +1,47 @@
 (function () {
   "use strict";
 
-  // Sidebar collapse state
+  // Sidebar collapse state & mobile drawer
   const sidebar = document.getElementById("app-sidebar");
   const collapseBtn = document.getElementById("sidebar-collapse-btn");
   const mobileBtn = document.getElementById("mobile-menu-btn");
+  const sidebarBackdrop = document.getElementById("sidebar-backdrop");
   if (sidebar && localStorage.getItem("tp_sidebar_collapsed") === "1") {
     sidebar.classList.add("collapsed");
   }
+  function setMobileSidebar(open) {
+    if (!sidebar) return;
+    sidebar.classList.toggle("mobile-open", open);
+    if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
+    if (mobileBtn) mobileBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
   if (collapseBtn && sidebar) {
     collapseBtn.addEventListener("click", function () {
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        setMobileSidebar(false);
+        return;
+      }
       const collapsed = sidebar.classList.toggle("collapsed");
       localStorage.setItem("tp_sidebar_collapsed", collapsed ? "1" : "0");
     });
   }
   if (mobileBtn && sidebar) {
     mobileBtn.addEventListener("click", function () {
-      sidebar.classList.toggle("mobile-open");
+      setMobileSidebar(!sidebar.classList.contains("mobile-open"));
+    });
+  }
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener("click", function () {
+      setMobileSidebar(false);
+    });
+  }
+  if (sidebar) {
+    sidebar.querySelectorAll(".sidebar-nav a, .sidebar-footer a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        if (window.matchMedia("(max-width: 900px)").matches) {
+          setMobileSidebar(false);
+        }
+      });
     });
   }
 

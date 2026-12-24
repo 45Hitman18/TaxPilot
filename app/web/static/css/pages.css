@@ -363,6 +363,10 @@
   margin: 0 0 var(--space-1) 0;
 }
 
+.login-mobile-brand {
+  display: none;
+}
+
 .login-card-head .subtitle {
   margin: 0;
 }
@@ -379,22 +383,30 @@
 }
 
 @media (max-width: 860px) {
+  .login-shell {
+    padding: 16px;
+    align-items: center;
+  }
   .login-frame {
     grid-template-columns: 1fr;
-    max-width: 460px;
+    max-width: 420px;
   }
   .login-brief {
-    order: 2;
-    border-right: none;
-    border-top: 1px solid var(--rule);
-    padding: var(--space-5);
+    display: none;
+  }
+  .login-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--rule);
   }
   .login-card {
-    order: 1;
-    padding: var(--space-6);
+    padding: 20px 18px;
+    gap: 14px;
   }
-  .login-steps {
-    grid-template-columns: 1fr;
+  .login-card-head h2 {
+    font-size: 20px;
   }
 }
 
@@ -813,22 +825,31 @@ progress.progress-bar::-webkit-progress-value {
     width: 100%;
   }
   .login-shell {
-    padding: var(--space-3);
-    align-items: flex-start;
+    padding: 12px;
   }
-  .login-card,
-  .login-brief {
-    padding: var(--space-5) var(--space-4);
+  .login-card {
+    padding: 18px 16px;
+    gap: 12px;
   }
-  .login-headline {
-    font-size: 22px;
+  .login-form {
+    gap: 12px;
+  }
+  .login-submit-btn {
+    height: 38px;
+  }
+  .demo-login-box {
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+  .demo-login-grid {
+    gap: 6px;
   }
   .demo-login-grid form {
     flex: 1 1 100%;
   }
   .demo-login-grid .btn {
     width: 100%;
-    min-height: 40px;
+    min-height: 36px;
   }
   .user-reset-form {
     flex-wrap: wrap;
